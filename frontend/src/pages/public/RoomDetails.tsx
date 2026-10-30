@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { formatCurrency } from "../../utils/format";
 import { rooms } from "../shared";
@@ -7,6 +7,12 @@ import { createReservation } from "../../services/reservation.service";
 import { getRoomTypeImage } from "../../utils/room-image";
 import axios from "axios";
 import { useAuth } from "../../context/useAuth";
+import { Button } from "../../components/ui/Button";
+import { Loading } from "../../components/ui/States";
+
+const GuestRoomAvailabilityCalendar = lazy(
+  () => import("../../components/ui/GuestRoomAvailabilityCalendar"),
+);
 
 type Room = {
   id: string;
@@ -23,6 +29,9 @@ type Room = {
 
 export default function RoomDetails() {
   const { id } = useParams();
+  const shouldOpenCalendar =
+    new URLSearchParams(window.location.search).get("availability") ===
+    "calendar";
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [isChecking, setIsChecking] = useState(false);
@@ -36,6 +45,13 @@ export default function RoomDetails() {
   const [guests, setGuests] = useState(1);
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState("");
+  const [
+    isAvailabilityCalendarManuallyOpened,
+    setIsAvailabilityCalendarManuallyOpened,
+  ] = useState(false);
+  const isAvailabilityCalendarOpen =
+    shouldOpenCalendar || isAvailabilityCalendarManuallyOpened;
+  const [calendarRevision, setCalendarRevision] = useState(0);
 
   const staticRoom = rooms.find((item) => item.id === id) ?? rooms[0];
 
@@ -57,6 +73,20 @@ export default function RoomDetails() {
 
     fetchRoom();
   }, [id]);
+
+  useEffect(() => {
+    if (!isLoading && room && shouldOpenCalendar) {
+      document
+        .getElementById("room-availability-calendar")
+        ?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "auto"
+            : "smooth",
+          block: "start",
+        });
+    }
+  }, [isLoading, room, shouldOpenCalendar]);
 
   if (isLoading) {
     return <div>Loading room...</div>;
@@ -131,7 +161,16 @@ export default function RoomDetails() {
 
     if (value >= 1 && value <= room.roomType.capacity) {
       setGuests(value);
+      setIsAvailable(null);
     }
+  };
+
+  const handleCalendarDateRange = (nextCheckIn: string, nextCheckOut: string) => {
+    setCheckIn(nextCheckIn);
+    setCheckOut(nextCheckOut);
+    setIsAvailable(null);
+    setAvailabilityError("");
+    setBookingError("");
   };
 
   const getNights = () => {
@@ -219,7 +258,7 @@ export default function RoomDetails() {
             <span className="text-sm font-normal text-muted">/ night</span>
           </p>
 
-          <div className="mt-6">
+          <div id="room-booking-form" className="mt-6 scroll-mt-6">
             {user?.role === "ADMIN" ? (
               <div className="rounded-2xl bg-cream p-5">
                 <Link
@@ -238,7 +277,11 @@ export default function RoomDetails() {
                       type="date"
                       value={checkIn}
                       min={new Date().toISOString().split("T")[0]}
-                      onChange={(event) => setCheckIn(event.target.value)}
+                      onChange={(event) => {
+                        setCheckIn(event.target.value);
+                        setIsAvailable(null);
+                        setCalendarRevision((revision) => revision + 1);
+                      }}
                       className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3"
                     />
                   </label>
@@ -249,7 +292,11 @@ export default function RoomDetails() {
                       type="date"
                       value={checkOut}
                       min={checkIn || new Date().toISOString().split("T")[0]}
-                      onChange={(event) => setCheckOut(event.target.value)}
+                      onChange={(event) => {
+                        setCheckOut(event.target.value);
+                        setIsAvailable(null);
+                        setCalendarRevision((revision) => revision + 1);
+                      }}
                       className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3"
                     />
                   </label>
@@ -360,6 +407,29 @@ export default function RoomDetails() {
           </div>
         </div>
       </div>
+      {user?.role !== "ADMIN" && (
+        <div className="mt-8">
+          {!isAvailabilityCalendarOpen ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsAvailabilityCalendarManuallyOpened(true)}
+            >
+              Check Availability Calendar
+            </Button>
+          ) : (
+            <Suspense fallback={<Loading label="Loading availability calendar..." />}>
+              <GuestRoomAvailabilityCalendar
+                key={`${room.id}:${calendarRevision}`}
+                roomId={room.id}
+                roomNumber={room.roomNumber}
+                roomType={room.roomType.name}
+                onDateRangeSelected={handleCalendarDateRange}
+              />
+            </Suspense>
+          )}
+        </div>
+      )}
     </div>
   );
 }

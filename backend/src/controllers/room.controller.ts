@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import type {
   AdminAvailabilityQuery,
   AvailabilityQuery,
+  RoomCalendarAvailabilityQuery,
 } from "../schemas/room.schema.js";
 import { AppError } from "../utils/AppError.js";
 import { prisma } from "../lib/prisma.js";
@@ -325,5 +326,58 @@ export const getAvailableRoomsForAdmin = asyncHandler(
     });
 
     res.json(rooms);
+  },
+);
+
+export const getRoomAvailabilityCalendar = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = getStringParam(req.params.id, "room ID");
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        id,
+      )
+    ) {
+      throw new AppError("Invalid room ID", 400);
+    }
+
+    const { start, end } =
+      req.validated as RoomCalendarAvailabilityQuery;
+    const room = await prisma.room.findFirst({
+      where: { id, status: "AVAILABLE" },
+      select: {
+        roomNumber: true,
+        roomType: { select: { name: true } },
+      },
+    });
+
+    if (!room) {
+      throw new AppError("Room not found", 404);
+    }
+
+    const startDate = new Date(`${start}T00:00:00.000Z`);
+    const endDate = new Date(`${end}T00:00:00.000Z`);
+    const firstOccupiedDay = new Date(startDate);
+    firstOccupiedDay.setUTCDate(firstOccupiedDay.getUTCDate() + 1);
+    const reservations = await prisma.reservation.findMany({
+      where: {
+        roomId: id,
+        status: { in: ["PENDING", "CONFIRMED"] },
+        checkIn: { lt: endDate },
+        checkOut: { gte: firstOccupiedDay },
+      },
+      select: { checkIn: true, checkOut: true },
+      orderBy: { checkIn: "asc" },
+    });
+
+    res.json({
+      room: {
+        roomNumber: room.roomNumber,
+        roomType: room.roomType.name,
+      },
+      occupiedDates: reservations.map((reservation) => ({
+        start: reservation.checkIn.toISOString().slice(0, 10),
+        end: reservation.checkOut.toISOString().slice(0, 10),
+      })),
+    });
   },
 );

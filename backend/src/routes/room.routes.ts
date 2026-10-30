@@ -7,6 +7,7 @@ import {
   deleteRoom,
   getAvailableRooms,
   getAvailableRoomsForAdmin,
+  getRoomAvailabilityCalendar,
   updateRoomStatus,
   getAllRoomsForAdmin,
   getAdminRoomById,
@@ -17,6 +18,7 @@ import {
   updateRoomSchema,
   availabilitySchema,
   adminAvailabilitySchema,
+  roomCalendarAvailabilitySchema,
   updateRoomStatusSchema,
 } from "../schemas/room.schema.js";
 import { validate } from "../middleware/validate.middleware.js";
@@ -45,6 +47,12 @@ router.get(
   "/availability",
   validate(availabilitySchema, "query"),
   getAvailableRooms,
+);
+
+router.get(
+  "/:id/availability-calendar",
+  validate(roomCalendarAvailabilitySchema, "query"),
+  getRoomAvailabilityCalendar,
 );
 
 router.get("/:id", getRoomById);

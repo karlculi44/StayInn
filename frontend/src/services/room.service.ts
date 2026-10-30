@@ -1,5 +1,6 @@
 import { api } from "./api";
 import type { RoomListing } from "../types";
+import type { RoomAvailabilityCalendar } from "../types/room-availability";
 
 export const getRooms = async () => {
   const response = await api.get<RoomListing[]>("/rooms");
@@ -21,6 +22,19 @@ export const getAdminRoom = async (id: string): Promise<RoomListing> => {
 
 export const getRoom = async (id: string): Promise<RoomListing> => {
   const response = await api.get<RoomListing>(`/rooms/${id}`);
+
+  return response.data;
+};
+
+export const getRoomAvailabilityCalendar = async (
+  roomId: string,
+  start: string,
+  end: string,
+): Promise<RoomAvailabilityCalendar> => {
+  const response = await api.get<RoomAvailabilityCalendar>(
+    `/rooms/${roomId}/availability-calendar`,
+    { params: { start, end } },
+  );
 
   return response.data;
 };

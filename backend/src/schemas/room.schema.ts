@@ -39,5 +39,29 @@ export const adminAvailabilitySchema = availabilitySchema.safeExtend({
   excludeReservationId: z.uuid("Invalid reservation ID"),
 });
 
+export const roomCalendarAvailabilitySchema = z
+  .object({
+    start: z.iso.date(),
+    end: z.iso.date(),
+  })
+  .refine((data) => data.end > data.start, {
+    message: "Calendar end must be after start",
+    path: ["end"],
+  })
+  .refine(
+    (data) =>
+      (Date.parse(`${data.end}T00:00:00Z`) -
+        Date.parse(`${data.start}T00:00:00Z`)) /
+        86_400_000 <=
+      62,
+    {
+      message: "Calendar range cannot exceed 62 days",
+      path: ["end"],
+    },
+  );
+
 export type AvailabilityQuery = z.infer<typeof availabilitySchema>;
 export type AdminAvailabilityQuery = z.infer<typeof adminAvailabilitySchema>;
+export type RoomCalendarAvailabilityQuery = z.infer<
+  typeof roomCalendarAvailabilitySchema
+>;

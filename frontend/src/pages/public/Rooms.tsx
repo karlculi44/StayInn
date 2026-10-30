@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "../../components/ui/Button";
+import { Button, ButtonLink } from "../../components/ui/Button";
 import { EmptyState, ErrorState, Loading } from "../../components/ui/States";
 import {
   Select,
@@ -224,11 +224,11 @@ export default function Rooms() {
               return (
                 <article
                   key={room.id}
-                  className="h-full overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm transition-shadow hover:shadow-md"
+                  className="flex h-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm transition-shadow hover:shadow-md"
                 >
                   <Link
                     to={`/rooms/${room.id}`}
-                    className="group flex h-full flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                    className="group flex flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
                   >
                     <div className="aspect-4/3 overflow-hidden">
                       <img
@@ -270,12 +270,24 @@ export default function Rooms() {
                             / night
                           </p>
                         </div>
-                        <span className="text-sm font-semibold text-sage group-hover:text-sage-dark">
-                          View Details →
-                        </span>
                       </div>
                     </div>
                   </Link>
+                  <div className="flex flex-wrap gap-2 border-t border-black/10 p-4">
+                    <ButtonLink
+                      to={`/rooms/${room.id}`}
+                      variant="secondary"
+                      className="flex-1"
+                    >
+                      View details
+                    </ButtonLink>
+                    <ButtonLink
+                      to={`/rooms/${room.id}?availability=calendar`}
+                      className="flex-1"
+                    >
+                      Check availability
+                    </ButtonLink>
+                  </div>
                 </article>
               );
             })}
