@@ -8,13 +8,16 @@ import NotificationLink from "./ui/NotificationLink";
 import { primaryNavigationItems } from "./primaryNavigation";
 import PrimaryNavIcon from "./PrimaryNavIcon";
 import { useUnreadNotificationCount } from "../hooks/useUnreadNotificationCount";
-const links = [
-  ...primaryNavigationItems,
-  { label: "Dashboard", to: "/dashboard", icon: "dashboard" },
-] as const;
+
 export default function Navbar() {
   const { user, isLoading } = useAuth();
   const dashboardPath = user?.role === "ADMIN" ? "/admin" : "/dashboard";
+  const links = [
+    ...primaryNavigationItems,
+    ...(user
+      ? [{ label: "Dashboard", to: dashboardPath, icon: "dashboard" as const }]
+      : []),
+  ];
   const { unreadCount, refreshUnreadCount } = useUnreadNotificationCount();
 
   return (
@@ -30,7 +33,7 @@ export default function Navbar() {
           {links.map((link) => (
             <NavLink
               key={link.label}
-              to={link.label === "Dashboard" ? dashboardPath : link.to}
+              to={link.to}
               className={({ isActive }) =>
                 `flex items-center text-sm font-medium ${isActive ? "text-sage" : "text-muted hover:text-sage"}`
               }

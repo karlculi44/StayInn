@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import SectionTitle from "../SectionTitle";
 import { useAuth } from "../../context/useAuth";
-import { Button, ButtonLink } from "../../components/ui/Button";
-import { EmptyState, ErrorState, Loading } from "../../components/ui/States";
-import ReservationCard from "../../components/ReservationCard";
+import { ButtonLink } from "../../components/ui/Button";
+import DashboardReservationOverview from "../../components/DashboardReservationOverview";
 import { getReservations } from "../../services/reservation.service";
 import type { Reservation } from "../../types/reservation";
 
@@ -68,32 +67,13 @@ export default function Dashboard() {
           </ButtonLink>
         </SectionTitle>
 
-        <div className="mt-6 space-y-4">
-          {isLoading && <Loading label="Loading reservations..." />}
-
-          {!isLoading && error && (
-            <div className="space-y-4">
-              <ErrorState message={error} />
-              <div className="text-center">
-                <Button type="button" variant="secondary" onClick={handleRetry}>
-                  Try again
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {!isLoading && !error && reservations.length === 0 && (
-            <EmptyState
-              title="No reservations yet"
-              message="Your reservations will appear here after you book a stay."
-            />
-          )}
-
-          {!isLoading &&
-            !error &&
-            reservations.slice(0, 3).map((reservation) => (
-              <ReservationCard key={reservation.id} reservation={reservation} />
-            ))}
+        <div className="mt-6">
+          <DashboardReservationOverview
+            reservations={reservations}
+            isLoading={isLoading}
+            error={error}
+            onRetry={handleRetry}
+          />
         </div>
       </div>
     </div>

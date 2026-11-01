@@ -8,12 +8,14 @@ import PageTransition from "../components/ui/PageTransition";
 import { primaryNavigationItems } from "../components/primaryNavigation";
 import PrimaryNavIcon from "../components/PrimaryNavIcon";
 import { useUnreadNotificationCount } from "../hooks/useUnreadNotificationCount";
+import { useAuth } from "../context/useAuth";
 
-const links = [
-  ...primaryNavigationItems,
-  { label: "Dashboard", to: "/admin", icon: "dashboard" },
-] as const;
 export default function AdminLayout() {
+  const { user } = useAuth();
+  const links = [
+    ...primaryNavigationItems,
+    ...(user ? [{ label: "Dashboard", to: "/admin", icon: "dashboard" as const }] : []),
+  ];
   const { unreadCount, refreshUnreadCount } = useUnreadNotificationCount();
 
   return (

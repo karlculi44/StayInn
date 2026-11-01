@@ -38,6 +38,7 @@ function getGroups(role?: string): NavGroup[] {
     );
     const adminItems = adminNavigationItems.map((item) => ({
       ...item,
+      label: item.to === "/admin" ? "Dashboard" : item.label,
       end: item.to === "/admin",
       icon: <AdminNavIcon name={item.icon} />,
     }));
@@ -68,6 +69,7 @@ function getGroups(role?: string): NavGroup[] {
   if (role === "GUEST") {
     const guestItems = guestNavigationItems.map((item) => ({
       ...item,
+      label: item.to === "/dashboard" ? "Dashboard" : item.label,
       icon: <GuestNavIcon name={item.icon} />,
       alternatePattern:
         item.to === "/dashboard/reservations" ? "/reservations/:id" : undefined,
@@ -85,18 +87,7 @@ function getGroups(role?: string): NavGroup[] {
     ];
   }
   return [
-    {
-      label: "Main",
-      items: [
-        ...main,
-        {
-          label: "Dashboard",
-          to: "/dashboard",
-          end: true,
-          icon: <PrimaryNavIcon name="dashboard" />,
-        },
-      ],
-    },
+    { label: "Main", items: main },
     {
       label: "Account",
       items: [
