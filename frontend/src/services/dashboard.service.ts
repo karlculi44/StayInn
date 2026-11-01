@@ -22,6 +22,40 @@ export const getDashboardStats = async (): Promise<DashboardStats> => {
   return response.data;
 };
 
+export type OverviewReservation = {
+  id: string;
+  referenceId: string;
+  checkIn: string;
+  checkOut: string;
+  status: string;
+  createdAt: string;
+  user: { id: string; firstName: string; lastName: string } | null;
+  room: { id: string; roomNumber: string; roomType: { name: string } };
+};
+
+export type OverviewPendingRequest = {
+  id: string;
+  type: "EDIT" | "CANCELLATION";
+  createdAt: string;
+  reservation: { id: string; referenceId: string };
+  guest: { id: string; firstName: string; lastName: string } | null;
+};
+
+export type DashboardOverview = {
+  recentReservations: OverviewReservation[];
+  pendingReservations: OverviewReservation[];
+  pendingReservationCount: number;
+  pendingRequests: OverviewPendingRequest[];
+  pendingRequestCount: number;
+  upcomingCheckIns: OverviewReservation[];
+};
+
+export const getDashboardOverview = async (): Promise<DashboardOverview> => {
+  const response = await api.get<DashboardOverview>("/admin/dashboard/overview");
+
+  return response.data;
+};
+
 export type BookingTrendRange =
   | "today"
   | "3d"

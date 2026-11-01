@@ -97,6 +97,85 @@ export const getDashboardStats = asyncHandler(
   },
 );
 
+const overviewReservationSelect = {
+  id: true,
+  referenceId: true,
+  checkIn: true,
+  checkOut: true,
+  status: true,
+  createdAt: true,
+  user: { select: { id: true, firstName: true, lastName: true } },
+  room: {
+    select: {
+      id: true,
+      roomNumber: true,
+      roomType: { select: { name: true } },
+    },
+  },
+} satisfies Prisma.ReservationSelect;
+
+const OVERVIEW_PENDING_LIMIT = 10;
+const OVERVIEW_UPCOMING_LIMIT = 8;
+
+export const getDashboardOverview = asyncHandler(
+  async (_req: Request, res: Response) => {
+    const startOfToday = new Date();
+    startOfToday.setUTCHours(0, 0, 0, 0);
+
+    const pendingRequestWhere = { status: "PENDING" } as const;
+
+    const [
+      recentReservations,
+      pendingReservations,
+      pendingReservationCount,
+      pendingRequests,
+      pendingRequestCount,
+      upcomingCheckIns,
+    ] = await Promise.all([
+      prisma.reservation.findMany({
+        select: overviewReservationSelect,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 5,
+      }),
+      prisma.reservation.findMany({
+        where: { status: "PENDING" },
+        select: overviewReservationSelect,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        take: OVERVIEW_PENDING_LIMIT,
+      }),
+      prisma.reservation.count({ where: { status: "PENDING" } }),
+      prisma.reservationRequest.findMany({
+        where: pendingRequestWhere,
+        select: {
+          id: true,
+          type: true,
+          createdAt: true,
+          reservation: { select: { id: true, referenceId: true } },
+          guest: { select: { id: true, firstName: true, lastName: true } },
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        take: OVERVIEW_PENDING_LIMIT,
+      }),
+      prisma.reservationRequest.count({ where: pendingRequestWhere }),
+      prisma.reservation.findMany({
+        where: { status: "CONFIRMED", checkIn: { gte: startOfToday } },
+        select: overviewReservationSelect,
+        orderBy: [{ checkIn: "asc" }, { id: "asc" }],
+        take: OVERVIEW_UPCOMING_LIMIT,
+      }),
+    ]);
+
+    res.json({
+      recentReservations,
+      pendingReservations,
+      pendingReservationCount,
+      pendingRequests,
+      pendingRequestCount,
+      upcomingCheckIns,
+    });
+  },
+);
+
 // Whitelisted SQL fragments only; never built from user input.
 const TREND_RANGES = {
   "12m": {

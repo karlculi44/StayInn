@@ -7,6 +7,7 @@ import {
   type MonthlyBookingTrend,
 } from "../../services/dashboard.service";
 import { ErrorState } from "../../components/ui/States";
+import AdminDashboardOverview from "../../components/AdminDashboardOverview";
 import { adminRaisedSage } from "../../components/ui/adminButtonStyles";
 import {
   Select,
@@ -38,13 +39,48 @@ const TREND_RANGE_OPTIONS: {
   noun: string;
 }[] = [
   { value: "today", label: "Today", description: "hour · today", noun: "hour" },
-  { value: "3d", label: "Last 3 days", description: "day · last 3 days", noun: "day" },
-  { value: "week", label: "This week", description: "day · this week (Mon–Sun)", noun: "day" },
-  { value: "7d", label: "Last 7 days", description: "day · last 7 days", noun: "day" },
-  { value: "3w", label: "Last 3 weeks", description: "day · last 3 weeks", noun: "day" },
-  { value: "30d", label: "Last 30 days", description: "day · last 30 days", noun: "day" },
-  { value: "3m", label: "Last 3 months", description: "week · last 3 months", noun: "week" },
-  { value: "12m", label: "Last 12 months", description: "month · latest 12 calendar months", noun: "month" },
+  {
+    value: "3d",
+    label: "Last 3 days",
+    description: "day · last 3 days",
+    noun: "day",
+  },
+  {
+    value: "week",
+    label: "This week",
+    description: "day · this week (Mon–Sun)",
+    noun: "day",
+  },
+  {
+    value: "7d",
+    label: "Last 7 days",
+    description: "day · last 7 days",
+    noun: "day",
+  },
+  {
+    value: "3w",
+    label: "Last 3 weeks",
+    description: "day · last 3 weeks",
+    noun: "day",
+  },
+  {
+    value: "30d",
+    label: "Last 30 days",
+    description: "day · last 30 days",
+    noun: "day",
+  },
+  {
+    value: "3m",
+    label: "Last 3 months",
+    description: "week · last 3 months",
+    noun: "week",
+  },
+  {
+    value: "12m",
+    label: "Last 12 months",
+    description: "month · latest 12 calendar months",
+    noun: "month",
+  },
 ];
 
 // Bucket labels arrive as YYYY-MM (month), YYYY-MM-DD (day/week) or YYYY-MM-DDTHH:00 (hour).
@@ -374,8 +410,10 @@ export default function AdminPage({ title = "Overview" }: { title?: string }) {
                   <h2 className="font-display text-2xl">Booking Trends</h2>
                   <p className="mt-1 text-sm text-muted">
                     Reservations created per{" "}
-                    {TREND_RANGE_OPTIONS.find((o) => o.value === trendRange)
-                      ?.description}
+                    {
+                      TREND_RANGE_OPTIONS.find((o) => o.value === trendRange)
+                        ?.description
+                    }
                   </p>
                 </div>
                 <Select
@@ -437,14 +475,20 @@ export default function AdminPage({ title = "Overview" }: { title?: string }) {
                           textAnchor="end"
                           interval={0}
                           height={56}
-                          tick={{ fill: "var(--app-chart-muted)", fontSize: 11 }}
+                          tick={{
+                            fill: "var(--app-chart-muted)",
+                            fontSize: 11,
+                          }}
                           axisLine={{ stroke: "var(--app-chart-grid)" }}
                           tickLine={false}
                         />
                         <YAxis
                           allowDecimals={false}
                           width={36}
-                          tick={{ fill: "var(--app-chart-muted)", fontSize: 12 }}
+                          tick={{
+                            fill: "var(--app-chart-muted)",
+                            fontSize: 12,
+                          }}
                           axisLine={false}
                           tickLine={false}
                         />
@@ -490,6 +534,8 @@ export default function AdminPage({ title = "Overview" }: { title?: string }) {
               </div>
             </section>
           </div>
+
+          <AdminDashboardOverview />
         </>
       )}
     </div>
