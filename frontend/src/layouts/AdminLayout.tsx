@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import AdminSidebar from "../components/AdminSidebar";
 import ProfileDropdown from "../components/ui/ProfileDropdown";
 import MobileNavMenu from "../components/ui/MobileNavMenu";
+import LiveClock from "../components/LiveClock";
 import ThemeToggle from "../components/ui/ThemeToggle";
 import NotificationLink from "../components/ui/NotificationLink";
 import PageTransition from "../components/ui/PageTransition";
@@ -14,7 +15,9 @@ export default function AdminLayout() {
   const { user } = useAuth();
   const links = [
     ...primaryNavigationItems,
-    ...(user ? [{ label: "Dashboard", to: "/admin", icon: "dashboard" as const }] : []),
+    ...(user
+      ? [{ label: "Dashboard", to: "/admin", icon: "dashboard" as const }]
+      : []),
   ];
   const { unreadCount, refreshUnreadCount } = useUnreadNotificationCount();
 
@@ -43,14 +46,21 @@ export default function AdminLayout() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
-          <div className="hidden md:block"><ThemeToggle /></div>
+          <div className="hidden lg:block">
+            <LiveClock />
+          </div>
+          <div className="hidden md:block">
+            <ThemeToggle />
+          </div>
           <div className="hidden md:block">
             <NotificationLink
               unreadCount={unreadCount}
               onOpen={refreshUnreadCount}
             />
           </div>
-          <div className="hidden md:block"><ProfileDropdown /></div>
+          <div className="hidden md:block">
+            <ProfileDropdown />
+          </div>
           <MobileNavMenu />
         </div>
       </header>
