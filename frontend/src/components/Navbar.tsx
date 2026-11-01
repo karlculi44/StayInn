@@ -3,6 +3,7 @@ import { ButtonLink } from "./ui/Button";
 import { useAuth } from "../context/useAuth";
 import MobileNavMenu from "./ui/MobileNavMenu";
 import ProfileDropdown from "./ui/ProfileDropdown";
+import LiveClock from "./LiveClock";
 import ThemeToggle from "./ui/ThemeToggle";
 import NotificationLink from "./ui/NotificationLink";
 import { primaryNavigationItems } from "./primaryNavigation";
@@ -44,7 +45,14 @@ export default function Navbar() {
           ))}
         </nav>
         <div className="flex min-h-9 items-center justify-self-end gap-3 sm:min-w-52">
-          <div className="hidden md:block"><ThemeToggle /></div>
+          {user?.role === "ADMIN" && (
+            <div className="hidden lg:block">
+              <LiveClock />
+            </div>
+          )}
+          <div className="hidden md:block">
+            <ThemeToggle />
+          </div>
           {!isLoading &&
             (user ? (
               <>
@@ -54,7 +62,9 @@ export default function Navbar() {
                     onOpen={refreshUnreadCount}
                   />
                 </div>
-                <div className="hidden md:block"><ProfileDropdown /></div>
+                <div className="hidden md:block">
+                  <ProfileDropdown />
+                </div>
               </>
             ) : (
               <>
@@ -64,7 +74,11 @@ export default function Navbar() {
                 >
                   Sign in
                 </NavLink>
-                <div className="hidden md:block"><ButtonLink to="/register" className="px-4 py-2">Get started</ButtonLink></div>
+                <div className="hidden md:block">
+                  <ButtonLink to="/register" className="px-4 py-2">
+                    Get started
+                  </ButtonLink>
+                </div>
               </>
             ))}
           <MobileNavMenu />
