@@ -6,6 +6,23 @@ import {
   parseDateOnly,
 } from "../utils/age.js";
 
+const phoneNumberSchema = z
+  .string("Phone number is required")
+  .trim()
+  .transform((value, ctx) => {
+    const parsed = parsePhoneNumberFromString(value);
+
+    if (!value.startsWith("+") || !parsed?.isValid()) {
+      ctx.addIssue({ code: "custom", message: "Invalid phone number" });
+      return z.NEVER;
+    }
+
+    return {
+      e164: parsed.number,
+      countryCode: `+${parsed.countryCallingCode}`,
+    };
+  });
+
 const birthdateSchema = z
   .string("Birthdate is required")
   .trim()
@@ -45,22 +62,7 @@ export const registerSchema = z.object({
     .transform((value) => value || undefined),
   lastName: z.string().trim().min(1, "Last name is required"),
   birthdate: birthdateSchema,
-  phoneNumber: z
-    .string("Phone number is required")
-    .trim()
-    .transform((value, ctx) => {
-      const parsed = parsePhoneNumberFromString(value);
-
-      if (!value.startsWith("+") || !parsed?.isValid()) {
-        ctx.addIssue({ code: "custom", message: "Invalid phone number" });
-        return z.NEVER;
-      }
-
-      return {
-        e164: parsed.number,
-        countryCode: `+${parsed.countryCallingCode}`,
-      };
-    }),
+  phoneNumber: phoneNumberSchema,
   email: z.email("Invalid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
@@ -71,8 +73,21 @@ export const loginSchema = z.object({
 });
 
 export const updateProfileSchema = z.object({
-  firstName: z.string().min(1, "First name is required").optional(),
-  lastName: z.string().min(1, "Last name is required").optional(),
+  firstName: z.string().trim().min(1, "First name is required").optional(),
+  middleName: z
+    .string()
+    .optional()
+    .transform((value) => {
+      if (typeof value === "undefined") {
+        return undefined;
+      }
+
+      const trimmedValue = value.trim();
+      return trimmedValue.length > 0 ? trimmedValue : null;
+    }),
+  lastName: z.string().trim().min(1, "Last name is required").optional(),
+  birthdate: birthdateSchema.optional(),
+  phoneNumber: phoneNumberSchema.optional(),
   email: z
     .string()
     .trim()

@@ -191,7 +191,8 @@ export const updateProfile = asyncHandler(
       throw new AppError("Authentication required", 401);
     }
 
-    const { firstName, lastName, email } = req.body;
+    const { firstName, middleName, lastName, birthdate, phoneNumber, email } =
+      req.body;
 
     const { userId } = req.user;
 
@@ -210,9 +211,22 @@ export const updateProfile = asyncHandler(
       .update({
         where: { id: userId },
         data: {
-          firstName,
-          lastName,
-          email,
+          ...(firstName !== undefined ? { firstName } : {}),
+          ...(middleName !== undefined ? { middleName } : {}),
+          ...(lastName !== undefined ? { lastName } : {}),
+          ...(birthdate !== undefined
+            ? {
+                birthdate,
+                age: calculateAge(birthdate),
+              }
+            : {}),
+          ...(phoneNumber !== undefined
+            ? {
+                phoneCountryCode: phoneNumber.countryCode,
+                phoneNumber: phoneNumber.e164,
+              }
+            : {}),
+          ...(email !== undefined ? { email } : {}),
         },
         select: {
           id: true,

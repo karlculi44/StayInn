@@ -6,6 +6,7 @@ import request from "supertest";
 import app from "../app.js";
 import { env } from "../config/runtime.js";
 import { prisma } from "../lib/prisma.js";
+import { calculateAge, parseDateOnly } from "../utils/age.js";
 
 const createdUserIds: string[] = [];
 
@@ -47,9 +48,10 @@ describe("Authenticated profile updates", () => {
     await prisma.$disconnect();
   });
 
-  it("updates the authenticated user's name and email", async () => {
+  it("updates personal details and recalculates age for the authenticated user", async () => {
     const user = await createTestUser();
     const email = `updated-${randomUUID()}@example.com`;
+    const birthdate = "1995-04-10";
 
     const response = await request(app)
       .patch("/api/auth/me")
@@ -57,17 +59,26 @@ describe("Authenticated profile updates", () => {
       .set("Cookie", accessCookie(user.id))
       .send({
         firstName: "Updated",
+        middleName: "Middle",
         lastName: "Profile",
+        birthdate,
+        phoneNumber: "+63 917 123 4567",
         email: ` ${email} `,
       });
 
     expect(response.status).toBe(200);
+    const expectedAge = calculateAge(parseDateOnly(birthdate)!);
     expect(response.body).toMatchObject({
       id: user.id,
       firstName: "Updated",
+      middleName: "Middle",
       lastName: "Profile",
+      phoneCountryCode: "+63",
+      phoneNumber: "+639171234567",
+      age: expectedAge,
       email,
     });
+    expect(response.body.birthdate).toContain("1995-04-10");
   });
 
   it("rejects an email address already used by another account", async () => {
@@ -100,5 +111,43 @@ describe("Authenticated profile updates", () => {
       .send({ email: "not-an-email" });
 
     expect(response.status).toBe(400);
+  });
+
+  it("rejects invalid or underage birthdates", async () => {
+    const user = await createTestUser();
+
+    const invalidBirthdateResponse = await request(app)
+      .patch("/api/auth/me")
+      .set("Origin", env.FRONTEND_URL)
+      .set("Cookie", accessCookie(user.id))
+      .send({ birthdate: "not-a-date" });
+    expect(invalidBirthdateResponse.status).toBe(400);
+
+    const futureBirthdateResponse = await request(app)
+      .patch("/api/auth/me")
+      .set("Origin", env.FRONTEND_URL)
+      .set("Cookie", accessCookie(user.id))
+      .send({ birthdate: "2999-01-01" });
+    expect(futureBirthdateResponse.status).toBe(400);
+
+    const underageBirthdateResponse = await request(app)
+      .patch("/api/auth/me")
+      .set("Origin", env.FRONTEND_URL)
+      .set("Cookie", accessCookie(user.id))
+      .send({ birthdate: "2020-01-01" });
+    expect(underageBirthdateResponse.status).toBe(400);
+  });
+
+  it("ignores age values supplied by the client", async () => {
+    const user = await createTestUser();
+
+    const response = await request(app)
+      .patch("/api/auth/me")
+      .set("Origin", env.FRONTEND_URL)
+      .set("Cookie", accessCookie(user.id))
+      .send({ age: 99 });
+
+    expect(response.status).toBe(200);
+    expect(response.body.age).toBeNull();
   });
 });

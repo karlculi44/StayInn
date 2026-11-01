@@ -32,7 +32,10 @@ export const getMe = async () => {
 
 export const updateMyProfile = async (profile: {
   firstName: string;
+  middleName?: string;
   lastName: string;
+  birthdate: string;
+  phoneNumber: string;
   email: string;
 }): Promise<User> => {
   const response = await api.patch<User>("/auth/me", profile);

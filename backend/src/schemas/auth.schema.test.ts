@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateAge, parseDateOnly } from "../utils/age.js";
-import { registerSchema } from "./auth.schema.js";
+import { registerSchema, updateProfileSchema } from "./auth.schema.js";
 
 const NOW = new Date("2026-06-15T12:00:00.000Z");
 
@@ -40,6 +40,71 @@ describe("registerSchema", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
+  });
+
+  describe("updateProfileSchema", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("accepts middle name updates, validates birthdate age limits, and normalizes phone", () => {
+      const result = updateProfileSchema.safeParse({
+        middleName: "  Grace ",
+        birthdate: "1995-04-10",
+        phoneNumber: "+63 917 123 4567",
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.middleName).toBe("Grace");
+        expect(result.data.birthdate).toBeInstanceOf(Date);
+        expect(result.data.phoneNumber).toEqual({
+          e164: "+639171234567",
+          countryCode: "+63",
+        });
+      }
+    });
+
+    it("allows clearing a middle name with blank input", () => {
+      const result = updateProfileSchema.safeParse({ middleName: "   " });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.middleName).toBeNull();
+      }
+    });
+
+    it("rejects invalid, future, and underage birthdates", () => {
+      expect(updateProfileSchema.safeParse({ birthdate: "not-a-date" }).success).toBe(
+        false,
+      );
+      expect(updateProfileSchema.safeParse({ birthdate: "2030-01-01" }).success).toBe(
+        false,
+      );
+      expect(updateProfileSchema.safeParse({ birthdate: "2015-01-01" }).success).toBe(
+        false,
+      );
+    });
+
+    it("rejects invalid phone numbers", () => {
+      expect(updateProfileSchema.safeParse({ phoneNumber: "9171234567" }).success).toBe(
+        false,
+      );
+    });
+
+    it("ignores age values supplied by the client", () => {
+      const result = updateProfileSchema.safeParse({ age: 99 });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data).not.toHaveProperty("age");
+      }
+    });
   });
 
   afterEach(() => {

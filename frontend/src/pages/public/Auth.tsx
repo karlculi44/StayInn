@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import PhoneInput, { isValidPhoneNumber } from "react-phone-number-input";
+import flags from "react-phone-number-input/flags";
 import "react-phone-number-input/style.css";
 import Input from "../../components/Input";
 import PasswordInput from "../../components/PasswordInput";
@@ -192,6 +193,7 @@ export default function Auth({ register = false }: { register?: boolean }) {
               <PhoneInput
                 id="phone-number"
                 international
+                flags={flags}
                 defaultCountry="PH"
                 countryCallingCodeEditable={false}
                 value={phoneNumber}

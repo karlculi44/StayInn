@@ -8,7 +8,12 @@ import {
 } from "react";
 import axios from "axios";
 import { Navigate, useNavigate } from "react-router-dom";
-import { formatPhoneNumberIntl } from "react-phone-number-input";
+import PhoneInput, {
+  formatPhoneNumberIntl,
+  isValidPhoneNumber,
+} from "react-phone-number-input";
+import flags from "react-phone-number-input/flags";
+import "react-phone-number-input/style.css";
 import { Button } from "../../components/ui/Button";
 import {
   adminRaisedDark,
@@ -33,6 +38,31 @@ const maxProfilePictureBytes =
   ) *
   1024 *
   1024;
+const MINIMUM_AGE = 18;
+
+function toDateInputValue(dateString: string | null) {
+  if (!dateString) {
+    return "";
+  }
+
+  const parsedDate = new Date(dateString);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "";
+  }
+
+  return parsedDate.toISOString().slice(0, 10);
+}
+
+function getLatestBirthdate() {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - MINIMUM_AGE);
+
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 export default function Profile({
   showLogout = true,
@@ -43,7 +73,10 @@ export default function Profile({
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [firstName, setFirstName] = useState("");
+  const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [birthdate, setBirthdate] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState<string | undefined>();
   const [email, setEmail] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
@@ -75,13 +108,18 @@ export default function Profile({
     return <Navigate to="/login" replace />;
   }
 
+  const latestBirthdate = getLatestBirthdate();
+
   function startEditing() {
     if (!user) {
       return;
     }
 
     setFirstName(user.firstName);
+    setMiddleName(user.middleName ?? "");
     setLastName(user.lastName);
+    setBirthdate(toDateInputValue(user.birthdate));
+    setPhoneNumber(user.phoneNumber ?? undefined);
     setEmail(user.email);
     setError("");
     setIsEditing(true);
@@ -94,13 +132,27 @@ export default function Profile({
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!birthdate) {
+      setError("Birthdate is required.");
+      return;
+    }
+
+    if (!phoneNumber || !isValidPhoneNumber(phoneNumber)) {
+      setError("Enter a valid phone number.");
+      return;
+    }
+
     setIsSaving(true);
     setError("");
 
     try {
       const updatedUser = await updateMyProfile({
         firstName: firstName.trim(),
+        middleName: middleName.trim(),
         lastName: lastName.trim(),
+        birthdate,
+        phoneNumber,
         email: email.trim(),
       });
       setUser(updatedUser);
@@ -355,6 +407,42 @@ export default function Profile({
                   onChange={(event) => setLastName(event.target.value)}
                 />
               </label>
+              <label className="block text-sm font-medium text-ink">
+                Middle name (optional)
+                <input
+                  autoComplete="additional-name"
+                  className="mt-2 w-full rounded-xl border border-black/15 px-4 py-3"
+                  value={middleName}
+                  onChange={(event) => setMiddleName(event.target.value)}
+                />
+              </label>
+              <label className="block text-sm font-medium text-ink">
+                Birthdate
+                <input
+                  type="date"
+                  autoComplete="bday"
+                  className="mt-2 w-full rounded-xl border border-black/15 px-4 py-3"
+                  max={latestBirthdate}
+                  required
+                  value={birthdate}
+                  onChange={(event) => setBirthdate(event.target.value)}
+                />
+              </label>
+              <label className="block text-sm font-medium text-ink sm:col-span-2">
+                Phone number
+                <PhoneInput
+                  international
+                  flags={flags}
+                  defaultCountry="PH"
+                  countryCallingCodeEditable={false}
+                  value={phoneNumber}
+                  onChange={setPhoneNumber}
+                  placeholder="Enter phone number"
+                  autoComplete="tel"
+                  className="phone-field mt-2"
+                  required
+                />
+              </label>
               <label className="block text-sm font-medium text-ink sm:col-span-2">
                 Email address
                 <input
@@ -416,8 +504,14 @@ export default function Profile({
                     ? `${new Date(user.birthdate).toLocaleDateString("en-US", {
                         dateStyle: "long",
                         timeZone: "UTC",
-                      })}${user.age !== null ? ` (${user.age} years old)` : ""}`
+                      })}`
                     : "Not provided"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted">Age</dt>
+                <dd className="mt-1 font-semibold text-ink">
+                  {user.age !== null ? `${user.age} years old` : "Not provided"}
                 </dd>
               </div>
               <div>
