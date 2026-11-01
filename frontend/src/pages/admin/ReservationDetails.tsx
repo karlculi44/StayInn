@@ -721,13 +721,20 @@ export default function ReservationDetails() {
             </div>
           )}
           {!isEditing && (
-            <AdminReservationRequests
-              reservation={reservation}
-              onChanged={async () => {
-                await refreshReservation();
-                setHistoryRevision((revision) => revision + 1);
-              }}
-            />
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <AdminReservationRequests
+                reservation={reservation}
+                onChanged={async () => {
+                  await refreshReservation();
+                  setHistoryRevision((revision) => revision + 1);
+                }}
+              />
+              <ReservationHistoryTimeline
+                reservationId={reservation.id}
+                isAdmin
+                refreshKey={`${reservation.updatedAt}-${historyRevision}`}
+              />
+            </div>
           )}
           <ConfirmCancelReservationModal
             isOpen={isCancelOpen}
@@ -737,13 +744,6 @@ export default function ReservationDetails() {
             onCancel={() => setCancelReservationId(null)}
             onConfirm={(reason) => void changeStatus("CANCELLED", reason)}
           />
-          {reservation && !isEditing && (
-            <ReservationHistoryTimeline
-              reservationId={reservation.id}
-              isAdmin
-              refreshKey={`${reservation.updatedAt}-${historyRevision}`}
-            />
-          )}
         </>
       ) : null}
     </div>

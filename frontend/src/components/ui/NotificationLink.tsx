@@ -282,17 +282,17 @@ export default function NotificationLink({
                 <p className="px-5 py-8 text-center text-sm text-muted">
                   Loading notifications...
                 </p>
-            ) : error ? (
-              <div className="px-5 py-6 text-center">
-                <button
-                  type="button"
-                  onClick={() => void loadRecentNotifications()}
-                  className="rounded-lg px-3 py-2 text-sm font-semibold text-sage hover:bg-sage/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                >
-                  Try again
-                </button>
-              </div>
-            ) : notifications.length === 0 ? (
+              ) : error ? (
+                <div className="px-5 py-6 text-center">
+                  <button
+                    type="button"
+                    onClick={() => void loadRecentNotifications()}
+                    className="rounded-lg px-3 py-2 text-sm font-semibold text-sage hover:bg-sage/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : notifications.length === 0 ? (
                 <p className="px-5 py-8 text-center text-sm text-muted">
                   You&apos;re all caught up.
                 </p>
@@ -316,10 +316,10 @@ export default function NotificationLink({
                             <span className="block text-sm font-semibold text-ink">
                               {notification.title}
                             </span>
-                            <span className="mt-1                             line-clamp-2 block break-words text-sm leading-5 text-muted">
-                                                          {notification.message.length > 80
-                                                            ? `${notification.message.slice(0, 80).trimEnd()}...`
-                                                            : notification.message}
+                            <span className="mt-1                             line-clamp-2 block wrap-break-word text-sm leading-5 text-muted">
+                              {notification.message.length > 80
+                                ? `${notification.message.slice(0, 80).trimEnd()}...`
+                                : notification.message}
                             </span>
                             <time
                               className="mt-2 block text-xs text-muted"
@@ -376,7 +376,11 @@ export default function NotificationLink({
               )}
             </div>
             <Link
-              to={user?.role === "ADMIN" ? "/admin/notifications" : "/dashboard/notifications"}
+              to={
+                user?.role === "ADMIN"
+                  ? "/admin/notifications"
+                  : "/dashboard/notifications"
+              }
               onClick={() => setIsOpen(false)}
               className="border-t border-black/10 px-5 py-3 text-center text-sm font-semibold text-sage hover:bg-sage/5 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-sage"
             >

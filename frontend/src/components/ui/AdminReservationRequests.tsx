@@ -192,7 +192,10 @@ export default function AdminReservationRequests({
         </div>
       )}
       {!isLoading && !loadError && requests.length === 0 && (
-        <p className="text-sm text-muted">There are no reservation requests.</p>
+        <p className="text-sm text-muted">
+          No reservation requests yet. Guest edit or cancellation requests
+          will appear here for review.
+        </p>
       )}
       {!isLoading && !loadError && requests.length > 0 && (
         <ul className="divide-y divide-black/10 border-y border-black/10">
