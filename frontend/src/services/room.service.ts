@@ -5,6 +5,11 @@ import type { RoomAvailabilityCalendar } from "../types/room-availability";
 export const getRooms = async () => {
   const response = await api.get<RoomListing[]>("/rooms");
 
+  // A misconfigured API URL can return an HTML string; fail instead of crashing the UI.
+  if (!Array.isArray(response.data)) {
+    throw new Error("Unexpected response from /rooms");
+  }
+
   return response.data;
 };
 
