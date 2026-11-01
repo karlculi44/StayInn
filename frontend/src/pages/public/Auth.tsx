@@ -8,6 +8,7 @@ import Input from "../../components/Input";
 import PasswordInput from "../../components/PasswordInput";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/States";
+import { notify } from "../../utils/toast";
 import {
   login as loginUser,
   register as registerUser,
@@ -97,14 +98,21 @@ export default function Auth({ register = false }: { register?: boolean }) {
       const currentUser = await getMe();
 
       setUser(currentUser);
+      notify.success(
+        register ? "Account created" : "Signed in",
+        register
+          ? `Welcome to StayInn, ${currentUser.firstName}.`
+          : `Welcome back, ${currentUser.firstName}.`,
+      );
       navigate(currentUser.role === "ADMIN" ? "/admin" : "/dashboard");
     } catch (submitError) {
-      setError(
-        register
-          ? (getRegistrationErrorMessage(submitError) ??
-              "Unable to create your account.")
-          : "Invalid email or password.",
-      );
+      const message = register
+        ? (getRegistrationErrorMessage(submitError) ??
+          "Unable to create your account.")
+        : "Invalid email or password.";
+
+      setError(message);
+      notify.errorMessage(message);
     } finally {
       setIsLoading(false);
     }

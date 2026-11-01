@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -150,6 +151,7 @@ export default function Rooms() {
       setRoomNumber("");
       setRoomTypeId("");
       setIsFormOpen(false);
+      notify.success("Room created successfully.");
     } catch (error: any) {
       setFormError(error.response?.data?.message || "Unable to create room.");
     } finally {

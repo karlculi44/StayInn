@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import axios from "axios";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -37,7 +38,6 @@ export default function Users() {
   const [selectedRole, setSelectedRole] = useState<AdminUser["role"]>("GUEST");
   const [isSaving, setIsSaving] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [createFirstName, setCreateFirstName] = useState("");
@@ -108,7 +108,6 @@ export default function Users() {
     setIsCreating(true);
     setCreateError("");
     setActionError("");
-    setSuccessMessage("");
 
     let createdUser: AdminUser;
     try {
@@ -141,7 +140,7 @@ export default function Users() {
     }
 
     closeCreateForm();
-    setSuccessMessage("User created successfully.");
+    notify.success("User created successfully.");
 
     try {
       setUsers(await getUsers());
@@ -158,7 +157,6 @@ export default function Users() {
   const handleUpdateRole = useCallback(async (id: string) => {
     setIsSaving(true);
     setActionError("");
-    setSuccessMessage("");
 
     try {
       const updatedUser = await updateUserRole(id, selectedRole);
@@ -170,6 +168,7 @@ export default function Users() {
       );
 
       setEditingUserId(null);
+      notify.success("User role updated successfully.");
     } catch (error: unknown) {
       if (axios.isAxiosError(error)) {
         setActionError(
@@ -187,7 +186,6 @@ export default function Users() {
     if (!userToDelete) return;
 
     setActionError("");
-    setSuccessMessage("");
     setDeletingUserId(userToDelete.id);
 
     try {
@@ -197,7 +195,7 @@ export default function Users() {
         currentUsers.filter((user) => user.id !== userToDelete.id),
       );
       setUserToDelete(null);
-      setSuccessMessage("User deleted successfully.");
+      notify.success("User deleted successfully.");
 
       try {
         setUsers(await getUsers());
@@ -346,7 +344,6 @@ export default function Users() {
                 type="button"
                 onClick={() => {
                   setActionError("");
-                  setSuccessMessage("");
                   setUserToDelete(user);
                 }}
                 disabled={
@@ -396,7 +393,6 @@ export default function Users() {
             type="button"
             onClick={() => {
               setActionError("");
-              setSuccessMessage("");
               setCreateError("");
               setIsCreateOpen(true);
             }}
@@ -406,15 +402,6 @@ export default function Users() {
           </button>
         </div>
       </div>
-
-      {successMessage && (
-        <p
-          role="status"
-          className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700"
-        >
-          {successMessage}
-        </p>
-      )}
 
       {actionError && (
         <p

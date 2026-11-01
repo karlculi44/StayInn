@@ -6,8 +6,12 @@ export default function Footer() {
   const navigate = useNavigate();
 
   async function handleLogout() {
-    await logout();
-    navigate("/");
+    try {
+      await logout();
+      navigate("/");
+    } catch {
+      // The auth provider already shows the error toast.
+    }
   }
 
   return (

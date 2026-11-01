@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EmptyState } from "../../components/ui/States";
@@ -36,7 +37,6 @@ export default function ReservationDetails() {
   const [checkOutInput, setCheckOutInput] = useState("");
   const [guestsInput, setGuestsInput] = useState("1");
   const [editError, setEditError] = useState("");
-  const [editSuccess, setEditSuccess] = useState("");
   const [error, setError] = useState("");
   const [requestError, setRequestError] = useState("");
   const [failedImage, setFailedImage] = useState("");
@@ -88,6 +88,7 @@ export default function ReservationDetails() {
       setIsCancelDialogOpen(false);
       setCancelReason("");
       setHistoryRevision((revision) => revision + 1);
+      notify.success("Reservation cancelled successfully.");
     } catch {
       setError("Unable to cancel this reservation.");
     } finally {
@@ -104,7 +105,6 @@ export default function ReservationDetails() {
     setCheckOutInput(reservation.checkOut.slice(0, 10));
     setGuestsInput(String(reservation.guests));
     setEditError("");
-    setEditSuccess("");
     setIsEditing(true);
   };
 
@@ -141,7 +141,6 @@ export default function ReservationDetails() {
 
     setIsSaving(true);
     setEditError("");
-    setEditSuccess("");
     try {
       const updatedReservation = await updateGuestReservation(id, {
         roomId: reservation.room.id,
@@ -151,7 +150,7 @@ export default function ReservationDetails() {
       });
       setReservation(updatedReservation);
       setIsEditing(false);
-      setEditSuccess("Reservation updated successfully.");
+      notify.success("Reservation updated successfully.");
     } catch (error: unknown) {
       const message = axios.isAxiosError(error)
         ? (error.response?.data as { message?: string } | undefined)?.message
@@ -265,11 +264,6 @@ export default function ReservationDetails() {
                 </Button>
               )}
             </div>
-            {editSuccess && (
-              <p role="status" className="mt-4 text-sm font-medium text-sage">
-                {editSuccess}
-              </p>
-            )}
             {isEditing ? (
               <form onSubmit={handleSaveChanges} className="mt-4 space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">

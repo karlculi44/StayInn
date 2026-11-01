@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { formatCurrency } from "../../utils/format";
@@ -142,6 +143,7 @@ export default function RoomDetails() {
         guests,
       );
 
+      notify.success("Reservation created successfully.");
       navigate(`/reservations/${reservation.id}`);
     } catch (error) {
       if (axios.isAxiosError(error)) {

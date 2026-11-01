@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import axios from "axios";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -103,7 +104,6 @@ export default function ReservationDetails() {
   const [isSaving, setIsSaving] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [cancelError, setCancelError] = useState("");
   const [cancelReservationId, setCancelReservationId] = useState<string | null>(
     null,
@@ -243,7 +243,6 @@ export default function ReservationDetails() {
     }
 
     setActionError("");
-    setSuccessMessage("");
     setEditReason("");
     setGuestError("");
     setIsLoadingGuests(true);
@@ -307,7 +306,6 @@ export default function ReservationDetails() {
 
     setIsSaving(true);
     setActionError("");
-    setSuccessMessage("");
     try {
       const updatedReservation = await updateAdminReservation(reservation.id, {
         userId: selectedUserId,
@@ -322,7 +320,7 @@ export default function ReservationDetails() {
         reservation: updatedReservation,
       });
       setEditingReservationId(null);
-      setSuccessMessage(
+      notify.success(
         `Reservation ${updatedReservation.referenceId} was updated successfully.`,
       );
     } catch (error: unknown) {
@@ -338,14 +336,13 @@ export default function ReservationDetails() {
     }
     setIsUpdatingStatus(true);
     setActionError("");
-    setSuccessMessage("");
     try {
       await updateReservationStatus(reservation.id, status, reason);
       await refreshReservation();
       setHistoryRevision((revision) => revision + 1);
       setCancelReservationId(null);
       setCancelError("");
-      setSuccessMessage(
+      notify.success(
         `Reservation ${reservation.referenceId} was updated successfully.`,
       );
     } catch (error: unknown) {
@@ -412,15 +409,6 @@ export default function ReservationDetails() {
           </header>
 
           {actionError && <ErrorState message={actionError} />}
-          {successMessage && (
-            <p
-              role="status"
-              className="rounded-xl border border-sage/30 bg-sage/10 px-4 py-3 text-sm text-sage-dark"
-            >
-              {successMessage}
-            </p>
-          )}
-
           {isEditing ? (
             <form
               onSubmit={(event) => void saveReservation(event)}

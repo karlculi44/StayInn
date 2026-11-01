@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { ErrorState, Loading } from "./States";
@@ -148,6 +149,11 @@ export default function AdminReservationRequests({
       await onChanged();
       setSelected(null);
       setReviewReason("");
+      notify.success(
+        selected.decision === "APPROVED"
+          ? "Reservation request approved."
+          : "Reservation request rejected.",
+      );
     } catch (error: unknown) {
       const message =
         typeof error === "object" &&

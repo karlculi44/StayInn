@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import { useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -105,6 +106,7 @@ export default function RoomTypes() {
       setPricePerNight("");
       setImageFile(null);
       setIsFormOpen(false);
+      notify.success("Room type created successfully.");
     } catch (error: unknown) {
       const message =
         typeof error === "object" && error !== null && "response" in error
@@ -165,6 +167,7 @@ export default function RoomTypes() {
       setPricePerNight("");
       setImageFile(null);
       setIsFormOpen(false);
+      notify.success("Room type updated successfully.");
     } catch (error: unknown) {
       const message =
         typeof error === "object" && error !== null && "response" in error
@@ -193,6 +196,7 @@ export default function RoomTypes() {
         ),
       );
       setRoomTypeToDelete(null);
+      notify.success("Room type deleted successfully.");
     } catch (error: unknown) {
       if (axios.isAxiosError(error)) {
         setActionError(

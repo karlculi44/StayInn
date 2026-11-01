@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { getMe, logout as logoutUser } from "../services/auth.services";
 import { AuthContext, type User } from "./auth-context";
+import { notify } from "../utils/toast";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -22,8 +23,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = async () => {
-    await logoutUser();
+    try {
+      await logoutUser();
+    } catch (error) {
+      notify.error(error, "Unable to log out. Please try again.");
+      throw error;
+    }
+
     setUser(null);
+    notify.success("Signed out", "You have been logged out.");
   };
 
   const login = (user: User) => {

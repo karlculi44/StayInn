@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { ErrorState, Loading } from "./States";
@@ -46,7 +47,6 @@ export default function GuestReservationRequests({
   const [checkOut, setCheckOut] = useState(reservation.checkOut.slice(0, 10));
   const [guests, setGuests] = useState(String(reservation.guests));
   const [submitError, setSubmitError] = useState("");
-  const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const loadRequestId = useRef(0);
 
@@ -130,7 +130,6 @@ export default function GuestReservationRequests({
 
     setIsSubmitting(true);
     setSubmitError("");
-    setSuccess("");
     try {
       await submitReservationRequest(
         reservation.id,
@@ -149,7 +148,7 @@ export default function GuestReservationRequests({
       );
       await loadRequests();
       onChanged();
-      setSuccess(
+      notify.success(
         modalType === "EDIT"
           ? "Your edit request was sent to the StayInn team."
           : "Your cancellation request was sent to the StayInn team.",
@@ -220,11 +219,6 @@ export default function GuestReservationRequests({
         )}
       </div>
 
-      {success && (
-        <p role="status" className="text-sm font-medium text-sage">
-          {success}
-        </p>
-      )}
       {isLoading && <Loading label="Loading reservation requests..." />}
       {!isLoading && loadError && (
         <div className="space-y-3">

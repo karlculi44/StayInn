@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -53,7 +54,6 @@ export default function AdminRoomDetails() {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -141,7 +141,6 @@ export default function AdminRoomDetails() {
     setStatusReason("");
     setFieldErrors({});
     setSaveError("");
-    setSuccessMessage("");
     setIsEditing(true);
   };
 
@@ -197,7 +196,7 @@ export default function AdminRoomDetails() {
       setResult({ id: room.id, room: finalRoom });
       setIsConfirmOpen(false);
       setIsEditing(false);
-      setSuccessMessage("Room updated successfully.");
+      notify.success("Room updated successfully.");
     } catch (error: unknown) {
       setSaveError(
         (axios.isAxiosError(error) && error.response?.data?.message) ||
@@ -214,6 +213,7 @@ export default function AdminRoomDetails() {
 
     try {
       await deleteRoom(room.id);
+      notify.success("Room deleted successfully.");
       navigate("/admin/rooms");
     } catch (error: unknown) {
       setDeleteError(
@@ -261,15 +261,6 @@ export default function AdminRoomDetails() {
           </div>
         )}
       </header>
-
-      {successMessage && (
-        <p
-          role="status"
-          className="rounded-xl bg-green-100 px-4 py-3 text-sm font-medium text-green-700"
-        >
-          {successMessage}
-        </p>
-      )}
 
       <section className="grid overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm lg:grid-cols-[1.1fr_0.9fr]">
         <img

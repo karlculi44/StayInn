@@ -1,3 +1,4 @@
+import { notify } from "../../utils/toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { ColumnDef, PaginationState } from "@tanstack/react-table";
@@ -88,7 +89,6 @@ export default function Reservations() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [searchTerm, setSearchTerm] = useState(
     previousListState?.searchTerm ?? "",
   );
@@ -323,7 +323,6 @@ export default function Reservations() {
     setRoomLoadError("");
     setFormErrors({});
     setActionError("");
-    setSuccessMessage("");
     setIsCreateFormOpen(true);
     loadGuestUsers();
   };
@@ -399,7 +398,6 @@ export default function Reservations() {
 
     setIsCreatingReservation(true);
     setActionError("");
-    setSuccessMessage("");
 
     try {
       const reservationInput = {
@@ -412,7 +410,7 @@ export default function Reservations() {
       const savedReservation = await createAdminReservation(reservationInput);
 
       setIsCreateFormOpen(false);
-      setSuccessMessage(
+      notify.success(
         `Reservation ${savedReservation.referenceId} was created successfully.`,
       );
       setCurrentPage(1);
@@ -934,15 +932,6 @@ export default function Reservations() {
             </div>
 
             {actionError && <ErrorState message={actionError} />}
-
-            {successMessage && (
-              <p
-                role="status"
-                className="rounded-xl border border-sage/30 bg-sage/10 px-4 py-3 text-sm text-sage-dark"
-              >
-                {successMessage}
-              </p>
-            )}
 
             {filteredReservations.length === 0 ? (
               <EmptyState

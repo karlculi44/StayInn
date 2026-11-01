@@ -16,6 +16,7 @@ import {
   adminRaisedSage,
 } from "../../components/ui/adminButtonStyles";
 import { useAuth } from "../../context/useAuth";
+import { notify } from "../../utils/toast";
 import ProfileAvatar from "../../components/ui/ProfileAvatar";
 import PasswordInput from "../../components/PasswordInput";
 import { validateProfileImageMaxSizeMb } from "../../config/env";
@@ -46,7 +47,6 @@ export default function Profile({
   const [email, setEmail] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -56,7 +56,6 @@ export default function Profile({
   const [selectedPicture, setSelectedPicture] = useState<File | null>(null);
   const [isUploadingPicture, setIsUploadingPicture] = useState(false);
   const [pictureError, setPictureError] = useState("");
-  const [pictureSuccess, setPictureSuccess] = useState("");
   const pictureInputRef = useRef<HTMLInputElement>(null);
   const picturePreviewUrl = useMemo(
     () => (selectedPicture ? URL.createObjectURL(selectedPicture) : null),
@@ -85,7 +84,6 @@ export default function Profile({
     setLastName(user.lastName);
     setEmail(user.email);
     setError("");
-    setSuccessMessage("");
     setIsEditing(true);
   }
 
@@ -98,7 +96,6 @@ export default function Profile({
     event.preventDefault();
     setIsSaving(true);
     setError("");
-    setSuccessMessage("");
 
     try {
       const updatedUser = await updateMyProfile({
@@ -108,7 +105,7 @@ export default function Profile({
       });
       setUser(updatedUser);
       setIsEditing(false);
-      setSuccessMessage("Your profile was updated successfully.");
+      notify.success("Profile updated", "Your profile was updated successfully.");
     } catch (saveError: unknown) {
       if (axios.isAxiosError(saveError)) {
         const responseData = saveError.response?.data as
@@ -139,7 +136,6 @@ export default function Profile({
     }
 
     setPictureError("");
-    setPictureSuccess("");
 
     if (!acceptedProfilePictureTypes.includes(file.type)) {
       setSelectedPicture(null);
@@ -165,13 +161,12 @@ export default function Profile({
 
     setIsUploadingPicture(true);
     setPictureError("");
-    setPictureSuccess("");
 
     try {
       const result = await uploadMyProfilePicture(selectedPicture);
       setUser({ ...user, profilePictureUrl: result.profilePictureUrl });
       setSelectedPicture(null);
-      setPictureSuccess("Your profile picture was updated.");
+      notify.success("Profile picture updated");
     } catch (uploadError: unknown) {
       setSelectedPicture(null);
       if (axios.isAxiosError(uploadError)) {
@@ -213,7 +208,7 @@ export default function Profile({
     try {
       await changeMyPassword(currentPassword, newPassword);
       closePasswordModal();
-      setSuccessMessage("Your password was updated successfully.");
+      notify.success("Password updated", "Your password was updated successfully.");
     } catch (changeError: unknown) {
       if (axios.isAxiosError(changeError)) {
         const responseData = changeError.response?.data as
@@ -238,8 +233,12 @@ export default function Profile({
   }
 
   async function handleLogout() {
-    await logout();
-    navigate("/");
+    try {
+      await logout();
+      navigate("/");
+    } catch {
+      // The auth provider already shows the error toast.
+    }
   }
 
   const memberSince = new Date(user.createdAt).toLocaleDateString("en-US", {
@@ -263,14 +262,6 @@ export default function Profile({
           {error}
         </p>
       )}
-      {successMessage && (
-        <p
-          role="status"
-          className="mt-6 rounded-xl border border-sage/30 bg-sage/10 px-4 py-3 text-sm text-sage-dark"
-        >
-          {successMessage}
-        </p>
-      )}
 
       <div className="mt-8 grid w-full gap-6 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.5fr)]">
         <section
@@ -291,7 +282,7 @@ export default function Profile({
                 : `${user.firstName} ${user.lastName}`}
             </p>
             <p className="mt-1 text-sm text-muted">
-              JPEG, PNG, or WebP · up to{" "}
+              JPEG, PNG, or WebP Â· up to{" "}
               {maxProfilePictureBytes / (1024 * 1024)} MB
             </p>
           </div>
@@ -333,14 +324,6 @@ export default function Profile({
               className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
             >
               {pictureError}
-            </p>
-          )}
-          {pictureSuccess && (
-            <p
-              role="status"
-              className="mt-4 rounded-xl border border-sage/30 bg-sage/10 px-4 py-3 text-sm text-sage-dark"
-            >
-              {pictureSuccess}
             </p>
           )}
         </section>
@@ -475,7 +458,6 @@ export default function Profile({
               className={`mt-6 ml-3 ${!showLogout ? adminRaisedSage : ""}`}
               onClick={() => {
                 setPasswordError("");
-                setSuccessMessage("");
                 setIsPasswordModalOpen(true);
               }}
             >

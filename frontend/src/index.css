@@ -424,3 +424,14 @@
   color: var(--app-ink);
   background-color: var(--app-surface);
 }
+
+/* Calm toast motion: short fade with slight vertical movement, no overshoot. */
+[data-sonner-toaster] [data-sonner-toast] {
+  --toast-radius: 0.75rem;
+  font-family: inherit;
+  transition:
+    transform 200ms ease-out,
+    opacity 200ms ease-out,
+    height 200ms ease-out !important;
+}
+
