@@ -108,10 +108,8 @@ export default function GuestRoomAvailabilityCalendar({
   const currentAvailability = visibleRange
     ? availabilityByRange[visibleRange.key]
     : undefined;
-  const isLoading =
-    visibleRange !== null && loadingKey === visibleRange.key;
-  const loadError =
-    visibleRange !== null && failedKey === visibleRange.key;
+  const isLoading = visibleRange !== null && loadingKey === visibleRange.key;
+  const loadError = visibleRange !== null && failedKey === visibleRange.key;
 
   const events = useMemo<EventInput[]>(() => {
     const occupiedEvents = (currentAvailability?.occupiedDates ?? []).map(
@@ -286,10 +284,7 @@ export default function GuestRoomAvailabilityCalendar({
           Occupied
         </span>
         <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="size-3 rounded-sm bg-sage"
-          />
+          <span aria-hidden="true" className="size-3 rounded-sm bg-sage" />
           Your selected stay
         </span>
         <span>Unmarked dates are available to request.</span>

@@ -56,6 +56,10 @@ export default defineConfig(({ mode, command }) => {
         "@radix-ui/react-popover",
         "@radix-ui/react-select",
         "cmdk",
+        "@fullcalendar/core",
+        "@fullcalendar/react",
+        "@fullcalendar/daygrid",
+        "@fullcalendar/interaction",
       ],
     },
   };

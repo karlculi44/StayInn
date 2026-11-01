@@ -220,7 +220,7 @@ export default function ReservationDetails() {
 
       <div className="mt-8 flex flex-col gap-6 lg:grid lg:grid-cols-[1.2fr_0.8fr]">
         <div className="contents lg:flex lg:flex-col lg:gap-6">
-          <section className="order-2 overflow-hidden rounded-2xl bg-white lg:order-none">
+          <section className="order-2 overflow-hidden rounded-2xl bg-white lg:order-0">
             {showRoomImage ? (
               <img
                 src={roomImage}
@@ -255,11 +255,15 @@ export default function ReservationDetails() {
             </div>
           </section>
 
-          <section className="order-3 rounded-2xl bg-white p-6 lg:order-none">
+          <section className="order-3 rounded-2xl bg-white p-6 lg:order-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-2xl">Stay details</h2>
               {canEdit && !isEditing && (
-                <Button type="button" variant="secondary" onClick={startEditing}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={startEditing}
+                >
                   Edit reservation
                 </Button>
               )}
@@ -348,7 +352,7 @@ export default function ReservationDetails() {
         </div>
 
         <div className="contents lg:flex lg:flex-col lg:gap-6">
-          <aside className="order-4 h-fit rounded-2xl bg-white p-6 lg:order-none">
+          <aside className="order-4 h-fit rounded-2xl bg-white p-6 lg:order-0">
             <h2 className="font-display text-2xl">Price summary</h2>
             <div className="mt-5 space-y-4 text-sm">
               <div className="flex justify-between gap-4">
@@ -390,7 +394,7 @@ export default function ReservationDetails() {
             )}
           </aside>
 
-          <section className="order-1 rounded-2xl bg-white p-6 lg:order-none">
+          <section className="order-1 rounded-2xl bg-white p-6 lg:order-0">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-muted">
@@ -404,6 +408,13 @@ export default function ReservationDetails() {
             </div>
             <p className="mt-4 text-sm text-muted">Booked on {createdAt}</p>
           </section>
+
+          <div className="order-5 lg:order-0">
+            <ReservationHistoryTimeline
+              reservationId={reservation.id}
+              refreshKey={`${reservation.updatedAt}-${historyRevision}`}
+            />
+          </div>
         </div>
       </div>
       <div className="mt-8 space-y-6">
@@ -432,8 +443,8 @@ export default function ReservationDetails() {
               Cancel reservation?
             </h2>
             <p className="mt-3 text-sm leading-6 text-muted">
-              This cancels your pending reservation. Confirmed reservations
-              must be cancelled through a request.
+              This cancels your pending reservation. Confirmed reservations must
+              be cancelled through a request.
             </p>
             <label className="mt-4 block text-sm font-medium">
               Reason for cancellation
@@ -471,12 +482,6 @@ export default function ReservationDetails() {
           </div>
         </div>
       )}
-      <div className="mt-8">
-        <ReservationHistoryTimeline
-          reservationId={reservation.id}
-          refreshKey={`${reservation.updatedAt}-${historyRevision}`}
-        />
-      </div>
     </div>
   );
 }

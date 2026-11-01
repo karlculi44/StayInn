@@ -77,15 +77,12 @@ export default function RoomDetails() {
 
   useEffect(() => {
     if (!isLoading && room && shouldOpenCalendar) {
-      document
-        .getElementById("room-availability-calendar")
-        ?.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-            .matches
-            ? "auto"
-            : "smooth",
-          block: "start",
-        });
+      document.getElementById("room-availability-calendar")?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "start",
+      });
     }
   }, [isLoading, room, shouldOpenCalendar]);
 
@@ -167,7 +164,10 @@ export default function RoomDetails() {
     }
   };
 
-  const handleCalendarDateRange = (nextCheckIn: string, nextCheckOut: string) => {
+  const handleCalendarDateRange = (
+    nextCheckIn: string,
+    nextCheckOut: string,
+  ) => {
     setCheckIn(nextCheckIn);
     setCheckOut(nextCheckOut);
     setIsAvailable(null);
@@ -420,7 +420,9 @@ export default function RoomDetails() {
               Check Availability Calendar
             </Button>
           ) : (
-            <Suspense fallback={<Loading label="Loading availability calendar..." />}>
+            <Suspense
+              fallback={<Loading label="Loading availability calendar..." />}
+            >
               <GuestRoomAvailabilityCalendar
                 key={`${room.id}:${calendarRevision}`}
                 roomId={room.id}
