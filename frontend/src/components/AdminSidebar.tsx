@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import SidebarNavGroups from "./SidebarNavGroups";
 import { adminNavigationItems } from "./adminNavigation";
 
 type AdminNavIconName = (typeof adminNavigationItems)[number]["icon"];
@@ -72,29 +72,25 @@ export function AdminNavIcon({ name }: { name: AdminNavIconName }) {
 }
 
 export default function AdminSidebar() {
+  const groups = Array.from(
+    new Set(adminNavigationItems.map((item) => item.category)),
+  ).map((label) => ({
+    label,
+    items: adminNavigationItems
+      .filter((item) => item.category === label)
+      .map((item) => ({
+        ...item,
+        end: item.to === "/admin",
+        icon: <AdminNavIcon name={item.icon} />,
+      })),
+  }));
+
   return (
     <aside className="hidden w-full shrink-0 border-b border-black/5 bg-white p-4 md:block lg:fixed lg:inset-y-0 lg:left-0 lg:top-20 lg:z-20 lg:flex lg:h-[calc(100vh-80px)] lg:w-64 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-6">
       <p className="mb-5 px-3 text-xs font-bold uppercase tracking-widest text-muted">
         Management
       </p>
-      <nav
-        aria-label="Admin management"
-        className="flex gap-1 overflow-x-auto lg:grid"
-      >
-        {adminNavigationItems.map((item) => (
-          <NavLink
-            end={item.to === "/admin"}
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium ${isActive ? "bg-sage text-white" : "text-muted hover:bg-cream hover:text-ink"}`
-            }
-          >
-            <AdminNavIcon name={item.icon} />
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      <SidebarNavGroups groups={groups} ariaLabel="Admin management" />
     </aside>
   );
 }

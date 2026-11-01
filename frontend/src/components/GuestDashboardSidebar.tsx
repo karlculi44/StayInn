@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import SidebarNavGroups from "./SidebarNavGroups";
 import { guestNavigationItems } from "./guestNavigation";
 
 export function GuestNavIcon({ name }: { name: (typeof guestNavigationItems)[number]["icon"] }) {
@@ -44,27 +44,26 @@ export function GuestNavIcon({ name }: { name: (typeof guestNavigationItems)[num
 }
 
 export default function GuestDashboardSidebar() {
+  const guestItems = guestNavigationItems.map((item) => ({
+    ...item,
+    icon: <GuestNavIcon name={item.icon} />,
+    alternatePattern:
+      item.to === "/dashboard/reservations" ? "/reservations/:id" : undefined,
+  }));
+  const groups = [
+    {
+      label: "My Stay",
+      items: guestItems.filter((item) => item.to !== "/dashboard/profile"),
+    },
+    {
+      label: "Account",
+      items: guestItems.filter((item) => item.to === "/dashboard/profile"),
+    },
+  ];
+
   return (
     <aside className="hidden w-full shrink-0 border-b border-black/10 pb-5 md:block md:border-b-0 md:border-r md:pb-0 md:pr-5">
-      <nav aria-label="Guest dashboard" className="grid gap-1">
-        {guestNavigationItems.map((item) => (
-          <NavLink
-            end={item.end}
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `rounded-xl px-3 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
-                isActive
-                  ? "bg-sage text-white"
-                  : "text-muted hover:bg-white hover:text-ink"
-              }`
-            }
-          >
-            <GuestNavIcon name={item.icon} />
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      <SidebarNavGroups groups={groups} ariaLabel="Guest dashboard" />
     </aside>
   );
 }

@@ -12,7 +12,7 @@ import {
 import type { Notification } from "../../types/notification";
 import { formatRelativeTime } from "../../utils/format";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 export default function Notifications() {
   const { user } = useAuth();
@@ -355,7 +355,7 @@ export default function Notifications() {
               disabled={isLoadingMore}
               onClick={() => void handleLoadMore()}
             >
-              {isLoadingMore ? "Loading..." : "Load older notifications"}
+              {isLoadingMore ? "Loading..." : "Show more"}
             </Button>
           </div>
         )}
