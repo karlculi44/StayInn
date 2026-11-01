@@ -43,7 +43,10 @@ const getSnapshot = (reservation: {
   totalAmount: reservation.totalAmount.toString(),
 });
 
-const snapshotsMatch = (current: ReturnType<typeof getSnapshot>, original: unknown) =>
+const snapshotsMatch = (
+  current: ReturnType<typeof getSnapshot>,
+  original: unknown,
+) =>
   original !== null &&
   typeof original === "object" &&
   !Array.isArray(original) &&
@@ -53,7 +56,9 @@ const snapshotsMatch = (current: ReturnType<typeof getSnapshot>, original: unkno
       current[key as keyof typeof current],
   );
 
-const parseProposedChanges = (value: Prisma.JsonValue | null): ProposedChanges => {
+const parseProposedChanges = (
+  value: Prisma.JsonValue | null,
+): ProposedChanges => {
   if (
     !value ||
     typeof value !== "object" ||
@@ -118,18 +123,22 @@ export const createReservationRequest = async (input: CreateRequestInput) => {
         select: { id: true },
       });
       if (existingRequest) {
-        throw new AppError("A request is already pending for this reservation", 409);
+        throw new AppError(
+          "A request is already pending for this reservation",
+          409,
+        );
       }
 
       if (input.type === "CANCELLATION") {
-        const rejectedCancellationRequest = await tx.reservationRequest.findFirst({
-          where: {
-            reservationId: input.reservationId,
-            type: "CANCELLATION",
-            status: "REJECTED",
-          },
-          select: { id: true },
-        });
+        const rejectedCancellationRequest =
+          await tx.reservationRequest.findFirst({
+            where: {
+              reservationId: input.reservationId,
+              type: "CANCELLATION",
+              status: "REJECTED",
+            },
+            select: { id: true },
+          });
         if (rejectedCancellationRequest) {
           throw new AppError(
             "A cancellation request has already been rejected for this reservation",
@@ -192,7 +201,8 @@ export const createReservationRequest = async (input: CreateRequestInput) => {
       `;
       await createNotification(tx, {
         type: "RESERVATION_REQUEST_SUBMITTED",
-        title: input.type === "EDIT" ? "New Edit Request" : "Cancellation Request",
+        title:
+          input.type === "EDIT" ? "New Edit Request" : "Cancellation Request",
         message: `A guest has requested ${label} of reservation #${reservation.referenceId}.`,
         referenceId: reservation.id,
         referenceType: "RESERVATION",
@@ -206,7 +216,10 @@ export const createReservationRequest = async (input: CreateRequestInput) => {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new AppError("A request is already pending for this reservation", 409);
+      throw new AppError(
+        "A request is already pending for this reservation",
+        409,
+      );
     }
     throw error;
   }
