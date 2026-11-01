@@ -10,6 +10,7 @@ import bcrypt from "bcrypt";
 import { env } from "../config/runtime.js";
 import { getAuthCookieOptions } from "../config/authCookieOptions.js";
 import { hashPassword } from "../utils/password.js";
+import { calculateAge } from "../utils/age.js";
 import {
   getProfilePictureUrl,
   readProfilePicture,
@@ -21,7 +22,15 @@ import {
 const authCookieOptions = getAuthCookieOptions(env.NODE_ENV);
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
-  const { firstName, lastName, email, password } = req.body;
+  const {
+    firstName,
+    middleName,
+    lastName,
+    birthdate,
+    phoneNumber,
+    email,
+    password,
+  } = req.body;
 
   const existingUser = await prisma.user.findUnique({
     where: { email },
@@ -36,7 +45,12 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
   const user = await prisma.user.create({
     data: {
       firstName,
+      middleName,
       lastName,
+      birthdate,
+      age: calculateAge(birthdate),
+      phoneCountryCode: phoneNumber.countryCode,
+      phoneNumber: phoneNumber.e164,
       email,
       password: hashedPassword,
     },
@@ -45,6 +59,7 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
   res.status(201).json({
     id: user.id,
     firstName: user.firstName,
+    middleName: user.middleName,
     lastName: user.lastName,
     email: user.email,
   });
@@ -146,7 +161,12 @@ export const getMe = asyncHandler(async (req: Request, res: Response) => {
     select: {
       id: true,
       firstName: true,
+      middleName: true,
       lastName: true,
+      birthdate: true,
+      age: true,
+      phoneCountryCode: true,
+      phoneNumber: true,
       email: true,
       profilePicture: true,
       role: true,
@@ -197,7 +217,12 @@ export const updateProfile = asyncHandler(
         select: {
           id: true,
           firstName: true,
+          middleName: true,
           lastName: true,
+          birthdate: true,
+          age: true,
+          phoneCountryCode: true,
+          phoneNumber: true,
           email: true,
           profilePicture: true,
           role: true,

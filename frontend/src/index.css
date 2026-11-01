@@ -390,3 +390,37 @@
     transition: none;
   }
 }
+
+.phone-field {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  background-color: var(--app-input);
+  padding: 0 1rem;
+  transition:
+    border-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.phone-field:focus-within {
+  border-color: var(--app-sage);
+  box-shadow: 0 0 0 2px rgb(68 108 92 / 10%);
+}
+
+.phone-field .PhoneInputInput {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0.75rem 0;
+  color: var(--app-ink);
+}
+
+.phone-field .PhoneInputCountrySelect {
+  color: var(--app-ink);
+  background-color: var(--app-surface);
+}

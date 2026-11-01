@@ -1,6 +1,9 @@
 import { useAuth } from "../../context/useAuth";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import PhoneInput, { isValidPhoneNumber } from "react-phone-number-input";
+import "react-phone-number-input/style.css";
 import Input from "../../components/Input";
 import PasswordInput from "../../components/PasswordInput";
 import { Button } from "../../components/ui/Button";
@@ -11,12 +14,41 @@ import {
   getMe,
 } from "../../services/auth.services";
 
+const MINIMUM_AGE = 18;
+
+function toDateInputValue(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function getRegistrationErrorMessage(error: unknown) {
+  if (axios.isAxiosError(error) && error.response?.status === 400) {
+    const data = error.response.data as
+      | { errors?: Record<string, string[] | undefined> }
+      | undefined;
+
+    return Object.values(data?.errors ?? {}).flat()[0];
+  }
+
+  return undefined;
+}
+
 export default function Auth({ register = false }: { register?: boolean }) {
   const { setUser } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState<string | undefined>();
 
   const navigate = useNavigate();
+
+  const latestBirthdate = useMemo(() => {
+    const date = new Date();
+    date.setFullYear(date.getFullYear() - MINIMUM_AGE);
+
+    return toDateInputValue(date);
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,8 +64,16 @@ export default function Auth({ register = false }: { register?: boolean }) {
 
       if (register) {
         const firstName = formData.get("first-name") as string;
+        const middleName = formData.get("middle-name") as string;
         const lastName = formData.get("last-name") as string;
+        const birthdate = formData.get("birthdate") as string;
         const confirmPassword = formData.get("confirm-password") as string;
+
+        if (!phoneNumber || !isValidPhoneNumber(phoneNumber)) {
+          setError("Enter a valid phone number.");
+          setIsLoading(false);
+          return;
+        }
 
         if (password !== confirmPassword) {
           setError("Passwords do not match.");
@@ -41,7 +81,15 @@ export default function Auth({ register = false }: { register?: boolean }) {
           return;
         }
 
-        await registerUser(firstName, lastName, email, password);
+        await registerUser({
+          firstName,
+          middleName,
+          lastName,
+          birthdate,
+          phoneNumber,
+          email,
+          password,
+        });
       } else {
         await loginUser(email, password);
       }
@@ -50,10 +98,11 @@ export default function Auth({ register = false }: { register?: boolean }) {
 
       setUser(currentUser);
       navigate(currentUser.role === "ADMIN" ? "/admin" : "/dashboard");
-    } catch {
+    } catch (submitError) {
       setError(
         register
-          ? "Unable to create your account."
+          ? (getRegistrationErrorMessage(submitError) ??
+              "Unable to create your account.")
           : "Invalid email or password.",
       );
     } finally {
@@ -62,30 +111,48 @@ export default function Auth({ register = false }: { register?: boolean }) {
   }
 
   return (
-    <div className="mx-auto max-w-md px-5 py-16">
+    <div
+      className={`mx-auto px-5 ${
+        register ? "max-w-4xl py-8" : "max-w-md py-16"
+      }`}
+    >
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">
         Welcome to StayInn
       </p>
 
-      <h1 className="mt-3 font-display text-4xl">
+      <h1 className={`font-display ${register ? "mt-2 text-3xl" : "mt-3 text-4xl"}`}>
         {register ? "Create your account" : "Welcome back"}
       </h1>
 
-      <p className="mt-3 text-sm text-muted">
+      <p className={`text-sm text-muted ${register ? "mt-2" : "mt-3"}`}>
         {register
           ? "Create an account to manage every StayInn reservation."
           : "Sign in to manage your StayInn reservations."}
       </p>
 
-      <form className="mt-8 space-y-4" onSubmit={handleSubmit}>
+      <form
+        className={
+          register ? "mt-5 grid gap-4 md:grid-cols-3" : "mt-8 space-y-4"
+        }
+        onSubmit={handleSubmit}
+      >
         {register && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <>
             <Input
               id="first-name"
               name="first-name"
               label="First name"
               placeholder="Alex"
+              autoComplete="given-name"
               required
+            />
+
+            <Input
+              id="middle-name"
+              name="middle-name"
+              label="Middle name (optional)"
+              placeholder="Jordan"
+              autoComplete="additional-name"
             />
 
             <Input
@@ -93,9 +160,41 @@ export default function Auth({ register = false }: { register?: boolean }) {
               name="last-name"
               label="Last name"
               placeholder="Morgan"
+              autoComplete="family-name"
               required
             />
-          </div>
+
+            <Input
+              id="birthdate"
+              name="birthdate"
+              label="Birthdate"
+              type="date"
+              max={latestBirthdate}
+              autoComplete="bday"
+              required
+            />
+
+            <div className="md:col-span-2">
+              <label
+                className="block text-sm font-medium text-ink"
+                htmlFor="phone-number"
+              >
+                Phone number
+              </label>
+              <PhoneInput
+                id="phone-number"
+                international
+                defaultCountry="PH"
+                countryCallingCodeEditable={false}
+                value={phoneNumber}
+                onChange={setPhoneNumber}
+                placeholder="Enter phone number"
+                autoComplete="tel"
+                className="phone-field mt-2"
+                required
+              />
+            </div>
+          </>
         )}
 
         <Input
@@ -127,9 +226,17 @@ export default function Auth({ register = false }: { register?: boolean }) {
           />
         )}
 
-        {error && <ErrorState message={error} />}
+        {error && (
+          <div className="md:col-span-3">
+            <ErrorState message={error} />
+          </div>
+        )}
 
-        <Button className="w-full" type="submit" disabled={isLoading}>
+        <Button
+          className={`w-full ${register ? "md:col-span-3" : ""}`}
+          type="submit"
+          disabled={isLoading}
+        >
           {isLoading
             ? "Please wait..."
             : register
@@ -138,7 +245,7 @@ export default function Auth({ register = false }: { register?: boolean }) {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className={`text-center text-sm text-muted ${register ? "mt-4" : "mt-6"}`}>
         {register ? "Already have an account? " : "New to StayInn? "}
 
         <Link

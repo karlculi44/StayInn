@@ -61,6 +61,8 @@ describe("CSRF Origin protection and auth cookies", () => {
       .send({
         firstName: "Origin",
         lastName: "Test",
+        birthdate: "1990-01-15",
+        phoneNumber: "+639171234567",
         email: `origin-${randomUUID()}@example.com`,
         password: "registration-test-password",
       });
@@ -78,6 +80,8 @@ describe("CSRF Origin protection and auth cookies", () => {
       .send({
         firstName: "Rejected",
         lastName: "Registration",
+        birthdate: "1990-01-15",
+        phoneNumber: "+639171234567",
         email: `rejected-${randomUUID()}@example.com`,
         password: "registration-test-password",
       });

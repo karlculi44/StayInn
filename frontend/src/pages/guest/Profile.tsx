@@ -8,6 +8,7 @@ import {
 } from "react";
 import axios from "axios";
 import { Navigate, useNavigate } from "react-router-dom";
+import { formatPhoneNumberIntl } from "react-phone-number-input";
 import { Button } from "../../components/ui/Button";
 import {
   adminRaisedDark,
@@ -420,7 +421,29 @@ export default function Profile({
               <div>
                 <dt className="text-sm text-muted">Full name</dt>
                 <dd className="mt-1 font-semibold text-ink">
-                  {user.firstName} {user.lastName}
+                  {[user.firstName, user.middleName, user.lastName]
+                    .filter(Boolean)
+                    .join(" ")}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted">Birthdate</dt>
+                <dd className="mt-1 font-semibold text-ink">
+                  {user.birthdate
+                    ? `${new Date(user.birthdate).toLocaleDateString("en-US", {
+                        dateStyle: "long",
+                        timeZone: "UTC",
+                      })}${user.age !== null ? ` (${user.age} years old)` : ""}`
+                    : "Not provided"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted">Phone number</dt>
+                <dd className="mt-1 font-semibold text-ink">
+                  {user.phoneNumber
+                    ? (formatPhoneNumberIntl(user.phoneNumber) ||
+                      user.phoneNumber)
+                    : "Not provided"}
                 </dd>
               </div>
               <div>
