@@ -255,6 +255,30 @@ export default function ReservationDetails() {
             </div>
           </section>
 
+          <div className="order-5 lg:order-0">
+            <GuestReservationRequests
+              reservation={reservation}
+              onChanged={() => setHistoryRevision((revision) => revision + 1)}
+            />
+          </div>
+        </div>
+
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <section className="order-1 rounded-2xl bg-white p-6 lg:order-0">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-muted">
+                  Reference ID
+                </p>
+                <p className="mt-1 break-all font-semibold">
+                  {reservation.referenceId}
+                </p>
+              </div>
+              <ReservationStatus status={reservation.status} />
+            </div>
+            <p className="mt-4 text-sm text-muted">Booked on {createdAt}</p>
+          </section>
+
           <section className="order-3 rounded-2xl bg-white p-6 lg:order-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-2xl">Stay details</h2>
@@ -349,11 +373,9 @@ export default function ReservationDetails() {
               </dl>
             )}
           </section>
-        </div>
 
-        <div className="contents lg:flex lg:flex-col lg:gap-6">
           <aside className="order-4 h-fit rounded-2xl bg-white p-6 lg:order-0">
-            <h2 className="font-display text-2xl">Price summary</h2>
+            <h2 className="font-display text-2xl">Payment summary</h2>
             <div className="mt-5 space-y-4 text-sm">
               <div className="flex justify-between gap-4">
                 <span className="text-muted">
@@ -394,34 +416,13 @@ export default function ReservationDetails() {
             )}
           </aside>
 
-          <section className="order-1 rounded-2xl bg-white p-6 lg:order-0">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-muted">
-                  Reference ID
-                </p>
-                <p className="mt-1 break-all font-semibold">
-                  {reservation.referenceId}
-                </p>
-              </div>
-              <ReservationStatus status={reservation.status} />
-            </div>
-            <p className="mt-4 text-sm text-muted">Booked on {createdAt}</p>
-          </section>
-
-          <div className="order-5 lg:order-0">
+          <div className="order-6 lg:order-0">
             <ReservationHistoryTimeline
               reservationId={reservation.id}
               refreshKey={`${reservation.updatedAt}-${historyRevision}`}
             />
           </div>
         </div>
-      </div>
-      <div className="mt-8 space-y-6">
-        <GuestReservationRequests
-          reservation={reservation}
-          onChanged={() => setHistoryRevision((revision) => revision + 1)}
-        />
       </div>
       {isCancelDialogOpen && (
         <div

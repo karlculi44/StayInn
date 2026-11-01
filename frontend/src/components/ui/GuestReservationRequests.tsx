@@ -100,6 +100,10 @@ export default function GuestReservationRequests({
   const loadError =
     loadedRequests?.key === requestKey ? loadedRequests.error : "";
   const pendingRequest = requests.find((request) => request.status === "PENDING");
+  const hasRejectedCancellationRequest = requests.some(
+    (request) =>
+      request.type === "CANCELLATION" && request.status === "REJECTED",
+  );
   const closeModal = () => {
     setModalType(null);
     setSubmitError("");
@@ -174,15 +178,6 @@ export default function GuestReservationRequests({
     }
   };
 
-  if (
-    reservation.status !== "CONFIRMED" &&
-    !isLoading &&
-    !requests.length &&
-    !loadError
-  ) {
-    return null;
-  }
-
   return (
     <section className="space-y-4 rounded-2xl bg-white p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -208,13 +203,15 @@ export default function GuestReservationRequests({
             >
               Request edit
             </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setModalType("CANCELLATION")}
-            >
-              Request cancellation
-            </Button>
+            {!isLoading && !loadError && !hasRejectedCancellationRequest && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setModalType("CANCELLATION")}
+              >
+                Request cancellation
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -229,7 +226,12 @@ export default function GuestReservationRequests({
         </div>
       )}
       {!isLoading && !loadError && requests.length === 0 && (
-        <p className="text-sm text-muted">There are no reservation requests.</p>
+        <p className="text-sm text-muted">
+          No reservation requests yet.
+          {reservation.status === "CONFIRMED"
+            ? " Edit or cancellation requests you submit will appear here."
+            : " Requests can be submitted once your reservation is confirmed."}
+        </p>
       )}
       {!isLoading && !loadError && requests.length > 0 && (
         <ul className="divide-y divide-black/10 border-y border-black/10">

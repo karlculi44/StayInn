@@ -190,6 +190,45 @@ export default function RoomDetails() {
 
   const nights = getNights();
   const total = nights * Number(room.roomType.pricePerNight);
+  const showBookingSummary =
+    user?.role !== "ADMIN" && isAvailable === true && nights > 0;
+
+  const bookingSummary = (
+    <div className="rounded-2xl bg-white p-5">
+      <p className="text-xs font-bold uppercase tracking-widest text-gold">
+        Booking summary
+      </p>
+
+      <div className="mt-4 space-y-3 text-sm">
+        <div className="flex justify-between">
+          <span className="text-muted">Room</span>
+          <span>{room.roomType.name}</span>
+        </div>
+
+        <div className="flex justify-between">
+          <span className="text-muted">Guests</span>
+          <span>{guests}</span>
+        </div>
+
+        <div className="flex justify-between">
+          <span className="text-muted">Nights</span>
+          <span>{nights}</span>
+        </div>
+
+        <div className="flex justify-between">
+          <span className="text-muted">Price per night</span>
+          <span>₱{Number(room.roomType.pricePerNight).toLocaleString()}</span>
+        </div>
+
+        <div className="border-t pt-3">
+          <div className="flex justify-between font-semibold">
+            <span>Total</span>
+            <span>₱{total.toLocaleString()}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
   const hasImageError = imageErrorRoomId === room.id;
   const imageSource = getRoomTypeImage(room.roomType.name, room.roomType.image);
 
@@ -216,6 +255,9 @@ export default function RoomDetails() {
               className="aspect-4/3 w-full rounded-3xl object-cover"
               onError={() => setImageErrorRoomId(room.id)}
             />
+          )}
+          {showBookingSummary && (
+            <div className="mt-6 hidden lg:block">{bookingSummary}</div>
           )}
         </div>
 
@@ -323,44 +365,8 @@ export default function RoomDetails() {
                   </label>
                 </div>
 
-                {isAvailable && nights > 0 && (
-                  <div className="mt-4 rounded-2xl bg-white p-5">
-                    <p className="text-xs font-bold uppercase tracking-widest text-gold">
-                      Booking summary
-                    </p>
-
-                    <div className="mt-4 space-y-3 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted">Room</span>
-                        <span>{room.roomType.name}</span>
-                      </div>
-
-                      <div className="flex justify-between">
-                        <span className="text-muted">Guests</span>
-                        <span>{guests}</span>
-                      </div>
-
-                      <div className="flex justify-between">
-                        <span className="text-muted">Nights</span>
-                        <span>{nights}</span>
-                      </div>
-
-                      <div className="flex justify-between">
-                        <span className="text-muted">Price per night</span>
-                        <span>
-                          ₱
-                          {Number(room.roomType.pricePerNight).toLocaleString()}
-                        </span>
-                      </div>
-
-                      <div className="border-t pt-3">
-                        <div className="flex justify-between font-semibold">
-                          <span>Total</span>
-                          <span>₱{total.toLocaleString()}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                {showBookingSummary && (
+                  <div className="mt-4 lg:hidden">{bookingSummary}</div>
                 )}
 
                 <button

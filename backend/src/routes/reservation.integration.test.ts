@@ -980,6 +980,15 @@ describe("Reservation booking integration tests", () => {
         },
       }),
     ).toBe(1);
+
+    const retry = await submitGuestRequest(reservation.id, user.id, {
+      type: "CANCELLATION",
+      reason: "I would still like to cancel.",
+    });
+    expect(retry.status).toBe(409);
+    expect(retry.body.message).toBe(
+      "A cancellation request has already been rejected for this reservation",
+    );
   });
 
   it("approves cancellation requests and rejects stale edit proposals", async () => {

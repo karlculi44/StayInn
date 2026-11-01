@@ -316,8 +316,10 @@ export default function NotificationLink({
                             <span className="block text-sm font-semibold text-ink">
                               {notification.title}
                             </span>
-                            <span className="mt-1 line-clamp-2 block text-sm leading-5 text-muted">
-                              {notification.message}
+                            <span className="mt-1                             line-clamp-2 block break-words text-sm leading-5 text-muted">
+                                                          {notification.message.length > 80
+                                                            ? `${notification.message.slice(0, 80).trimEnd()}...`
+                                                            : notification.message}
                             </span>
                             <time
                               className="mt-2 block text-xs text-muted"

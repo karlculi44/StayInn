@@ -121,6 +121,23 @@ export const createReservationRequest = async (input: CreateRequestInput) => {
         throw new AppError("A request is already pending for this reservation", 409);
       }
 
+      if (input.type === "CANCELLATION") {
+        const rejectedCancellationRequest = await tx.reservationRequest.findFirst({
+          where: {
+            reservationId: input.reservationId,
+            type: "CANCELLATION",
+            status: "REJECTED",
+          },
+          select: { id: true },
+        });
+        if (rejectedCancellationRequest) {
+          throw new AppError(
+            "A cancellation request has already been rejected for this reservation",
+            409,
+          );
+        }
+      }
+
       const request = await tx.reservationRequest.create({
         data: {
           reservationId: reservation.id,
