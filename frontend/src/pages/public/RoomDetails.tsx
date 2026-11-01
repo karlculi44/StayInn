@@ -3,12 +3,11 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { formatCurrency } from "../../utils/format";
 import { rooms } from "../shared";
-import { getRoom, getAvailableRooms } from "../../services/room.service";
+import { getRoom } from "../../services/room.service";
 import { createReservation } from "../../services/reservation.service";
 import { getRoomTypeImage } from "../../utils/room-image";
 import axios from "axios";
 import { useAuth } from "../../context/useAuth";
-import { Button } from "../../components/ui/Button";
 import { Loading } from "../../components/ui/States";
 
 const GuestRoomAvailabilityCalendar = lazy(
@@ -35,9 +34,6 @@ export default function RoomDetails() {
     "calendar";
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
-  const [isChecking, setIsChecking] = useState(false);
-  const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
-  const [availabilityError, setAvailabilityError] = useState("");
   const [room, setRoom] = useState<Room | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [imageErrorRoomId, setImageErrorRoomId] = useState<string | null>(null);
@@ -46,12 +42,6 @@ export default function RoomDetails() {
   const [guests, setGuests] = useState(1);
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState("");
-  const [
-    isAvailabilityCalendarManuallyOpened,
-    setIsAvailabilityCalendarManuallyOpened,
-  ] = useState(false);
-  const isAvailabilityCalendarOpen =
-    shouldOpenCalendar || isAvailabilityCalendarManuallyOpened;
   const [calendarRevision, setCalendarRevision] = useState(0);
 
   const staticRoom = rooms.find((item) => item.id === id) ?? rooms[0];
@@ -94,38 +84,20 @@ export default function RoomDetails() {
     return <div>Room not found.</div>;
   }
 
-  const handleCheckAvailability = async () => {
-    if (!checkIn || !checkOut || !room) {
-      return;
-    }
+  const today = new Date().toISOString().split("T")[0];
+  const hasBothDates = Boolean(checkIn && checkOut);
+  const datesAreOrdered = hasBothDates && new Date(checkOut) > new Date(checkIn);
+  const datesAreValid = datesAreOrdered && checkIn >= today;
+  const dateError =
+    hasBothDates && !datesAreOrdered
+      ? "Check-out must be after check-in."
+      : hasBothDates && checkIn < today
+        ? "Check-in cannot be in the past."
+        : "";
 
-    if (new Date(checkOut) <= new Date(checkIn)) {
-      setAvailabilityError("Check-out must be after check-in.");
-      setIsAvailable(null);
-      return;
-    }
-
-    setIsChecking(true);
-    setAvailabilityError("");
-    setIsAvailable(null);
-
-    try {
-      const availableRooms = await getAvailableRooms(checkIn, checkOut);
-
-      const roomIsAvailable = availableRooms.some(
-        (availableRoom: Room) => availableRoom.id === room.id,
-      );
-
-      setIsAvailable(roomIsAvailable);
-    } catch {
-      setAvailabilityError("Unable to check availability.");
-    } finally {
-      setIsChecking(false);
-    }
-  };
 
   const handleBooking = async () => {
-    if (!room || !checkIn || !checkOut || !isAvailable) {
+    if (!room || !datesAreValid) {
       return;
     }
 
@@ -143,13 +115,21 @@ export default function RoomDetails() {
       notify.success("Reservation created successfully.");
       navigate(`/reservations/${reservation.id}`);
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        setBookingError(
-          error.response?.data?.message || "Unable to create reservation.",
-        );
-      } else {
-        setBookingError("Unable to create reservation.");
-      }
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message
+        : undefined;
+      const isConflict =
+        axios.isAxiosError(error) && error.response?.status === 409;
+
+      setBookingError(
+        isConflict
+          ? "This room is no longer available for your selected dates. Please choose different dates."
+          : message || "Unable to create reservation.",
+      );
+      // Reset dates and reload the calendar so it reflects current availability.
+      setCheckIn("");
+      setCheckOut("");
+      setCalendarRevision((revision) => revision + 1);
     } finally {
       setIsBooking(false);
     }
@@ -160,7 +140,6 @@ export default function RoomDetails() {
 
     if (value >= 1 && value <= room.roomType.capacity) {
       setGuests(value);
-      setIsAvailable(null);
     }
   };
 
@@ -170,8 +149,6 @@ export default function RoomDetails() {
   ) => {
     setCheckIn(nextCheckIn);
     setCheckOut(nextCheckOut);
-    setIsAvailable(null);
-    setAvailabilityError("");
     setBookingError("");
   };
 
@@ -190,8 +167,7 @@ export default function RoomDetails() {
 
   const nights = getNights();
   const total = nights * Number(room.roomType.pricePerNight);
-  const showBookingSummary =
-    user?.role !== "ADMIN" && isAvailable === true && nights > 0;
+  const showBookingSummary = user?.role !== "ADMIN" && datesAreValid;
 
   const bookingSummary = (
     <div className="rounded-2xl bg-white p-5">
@@ -323,7 +299,7 @@ export default function RoomDetails() {
                       min={new Date().toISOString().split("T")[0]}
                       onChange={(event) => {
                         setCheckIn(event.target.value);
-                        setIsAvailable(null);
+                        setBookingError("");
                         setCalendarRevision((revision) => revision + 1);
                       }}
                       className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3"
@@ -338,7 +314,7 @@ export default function RoomDetails() {
                       min={checkIn || new Date().toISOString().split("T")[0]}
                       onChange={(event) => {
                         setCheckOut(event.target.value);
-                        setIsAvailable(null);
+                        setBookingError("");
                         setCalendarRevision((revision) => revision + 1);
                       }}
                       className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3"
@@ -371,43 +347,29 @@ export default function RoomDetails() {
 
                 <button
                   type="button"
-                  onClick={handleCheckAvailability}
-                  disabled={isChecking || !checkIn || !checkOut}
-                  className="mt-4 w-full rounded-xl bg-sage px-5 py-3 font-semibold text-white disabled:opacity-50"
+                  onClick={handleBooking}
+                  disabled={isBooking || !datesAreValid}
+                  className="mt-4 w-full rounded-xl bg-sage px-6 py-3 font-semibold text-white disabled:opacity-50"
                 >
-                  {isChecking ? "Checking..." : "Check availability"}
+                  {isBooking ? "Booking..." : "Continue booking"}
                 </button>
 
-                {isAvailable && (
-                  <button
-                    type="button"
-                    onClick={handleBooking}
-                    disabled={isBooking}
-                    className="w-full rounded-xl bg-sage mt-2 px-6 py-3 font-semibold text-white disabled:opacity-50"
-                  >
-                    {isBooking ? "Booking..." : "Book this room"}
-                  </button>
+                {!datesAreValid && !dateError && (
+                  <p className="mt-3 text-sm text-muted">
+                    Select your check-in and check-out dates on the
+                    availability calendar to continue.
+                  </p>
+                )}
+
+                {dateError && (
+                  <p className="mt-3 text-sm text-red-600" role="alert">
+                    {dateError}
+                  </p>
                 )}
 
                 {bookingError && (
-                  <p className="text-sm text-red-600">{bookingError}</p>
-                )}
-
-                {isAvailable === true && (
-                  <p className="mt-3 text-sm text-sage">
-                    This room is available for your selected dates.
-                  </p>
-                )}
-
-                {isAvailable === false && (
-                  <p className="mt-3 text-sm text-red-600">
-                    This room is not available for your selected dates.
-                  </p>
-                )}
-
-                {availabilityError && (
-                  <p className="mt-3 text-sm text-red-600">
-                    {availabilityError}
+                  <p className="mt-3 text-sm text-red-600" role="alert">
+                    {bookingError}
                   </p>
                 )}
               </>
@@ -417,27 +379,17 @@ export default function RoomDetails() {
       </div>
       {user?.role !== "ADMIN" && (
         <div className="mt-8">
-          {!isAvailabilityCalendarOpen ? (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setIsAvailabilityCalendarManuallyOpened(true)}
-            >
-              Check Availability Calendar
-            </Button>
-          ) : (
-            <Suspense
-              fallback={<Loading label="Loading availability calendar..." />}
-            >
-              <GuestRoomAvailabilityCalendar
-                key={`${room.id}:${calendarRevision}`}
-                roomId={room.id}
-                roomNumber={room.roomNumber}
-                roomType={room.roomType.name}
-                onDateRangeSelected={handleCalendarDateRange}
-              />
-            </Suspense>
-          )}
+          <Suspense
+            fallback={<Loading label="Loading availability calendar..." />}
+          >
+            <GuestRoomAvailabilityCalendar
+              key={`${room.id}:${calendarRevision}`}
+              roomId={room.id}
+              roomNumber={room.roomNumber}
+              roomType={room.roomType.name}
+              onDateRangeSelected={handleCalendarDateRange}
+            />
+          </Suspense>
         </div>
       )}
     </div>
