@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+﻿import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import jwt from "jsonwebtoken";
@@ -12,8 +12,6 @@ let roomTypeId = "";
 let roomId = "";
 let adminToken = "";
 let guestToken = "";
-
-const monthKey = (date: Date) => date.toISOString().slice(0, 7);
 
 describe("Monthly booking trends", () => {
   beforeAll(async () => {
@@ -93,37 +91,54 @@ describe("Monthly booking trends", () => {
     await prisma.$disconnect();
   });
 
-  it("returns 12 chronological months and counts cancelled bookings by createdAt", async () => {
-    const beforeResponse = await request(app)
-      .get("/api/admin/dashboard/monthly-booking-trends")
+  const getTrends = (query: string) =>
+    request(app)
+      .get(`/api/admin/dashboard/monthly-booking-trends${query}`)
       .set("Cookie", `accessToken=${adminToken}`);
-    expect(beforeResponse.status).toBe(200);
-    expect(beforeResponse.body).toHaveLength(12);
 
-    const latestMonth = new Date(
-      `${beforeResponse.body[11].month}-01T00:00:00.000Z`,
-    );
-    const firstMonth = new Date(
-      Date.UTC(
-        latestMonth.getUTCFullYear(),
-        latestMonth.getUTCMonth() - 11,
-        1,
-      ),
-    );
-    const createdAt = new Date(
-      Date.UTC(firstMonth.getUTCFullYear(), firstMonth.getUTCMonth(), 15, 12),
-    );
-    const expectedMonths = Array.from({ length: 12 }, (_, index) =>
-      monthKey(
-        new Date(
-          Date.UTC(
-            firstMonth.getUTCFullYear(),
-            firstMonth.getUTCMonth() + index,
-            1,
-          ),
+  it("defaults to the last 30 days with daily buckets in Asia/Manila", async () => {
+    const response = await getTrends("");
+    expect(response.status).toBe(200);
+    expect(response.body.range).toBe("30d");
+    expect(response.body.timeZone).toBe("Asia/Manila");
+    expect(response.body.granularity).toBe("day");
+    expect(response.body.data).toHaveLength(30);
+    expect(response.body.data[0].period).toBe(response.body.startDate);
+    expect(response.body.data[29].period).toBe(response.body.endDate);
+  });
+
+  it("supports presets with the expected granularity", async () => {
+    const expected = {
+      "7d": { granularity: "day", length: 7 },
+      "30d": { granularity: "day", length: 30 },
+      "90d": { granularity: "week" },
+      "6m": { granularity: "week" },
+      "12m": { granularity: "month" },
+    } as const;
+
+    for (const [range, spec] of Object.entries(expected)) {
+      const response = await getTrends(`?range=${range}`);
+      expect(response.status).toBe(200);
+      expect(response.body.granularity).toBe(spec.granularity);
+      if ("length" in spec) {
+        expect(response.body.data).toHaveLength(spec.length);
+      }
+      expect(
+        response.body.data.every(
+          (entry: { reservationCount: number }) =>
+            Number.isInteger(entry.reservationCount) &&
+            entry.reservationCount >= 0,
         ),
-      ),
-    );
+      ).toBe(true);
+    }
+  });
+
+  it("buckets custom historical ranges by Manila time using createdAt, including zero periods", async () => {
+    // 2024-03-10T17:00Z is 2024-03-11 01:00 in Manila (UTC+8).
+    const createdAt = new Date("2024-03-10T17:00:00.000Z");
+    const query = "?range=custom&startDate=2024-03-09&endDate=2024-03-13";
+    const before = await getTrends(query);
+    expect(before.status).toBe(200);
 
     await prisma.reservation.create({
       data: {
@@ -139,63 +154,63 @@ describe("Monthly booking trends", () => {
       },
     });
 
-    const response = await request(app)
-      .get("/api/admin/dashboard/monthly-booking-trends")
-      .set("Cookie", `accessToken=${adminToken}`);
-
-    expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(12);
-    expect(response.body.map((entry: { month: string }) => entry.month)).toEqual(
-      expectedMonths,
-    );
+    const after = await getTrends(query);
+    expect(after.status).toBe(200);
+    expect(after.body.granularity).toBe("day");
     expect(
-      response.body.every(
-        (entry: { reservationCount: number }) =>
-          Number.isInteger(entry.reservationCount) && entry.reservationCount >= 0,
-      ),
-    ).toBe(true);
+      after.body.data.map((entry: { period: string }) => entry.period),
+    ).toEqual([
+      "2024-03-09",
+      "2024-03-10",
+      "2024-03-11",
+      "2024-03-12",
+      "2024-03-13",
+    ]);
 
-    const expectedMonthIndex = response.body.findIndex(
-      (entry: { month: string }) => entry.month === monthKey(createdAt),
+    const count = (body: typeof after.body, day: string) =>
+      body.data.find((entry: { period: string }) => entry.period === day)
+        .reservationCount;
+    expect(count(after.body, "2024-03-11")).toBe(
+      count(before.body, "2024-03-11") + 1,
     );
-    expect(expectedMonthIndex).toBeGreaterThanOrEqual(0);
-    expect(response.body[expectedMonthIndex].reservationCount).toBe(
-      beforeResponse.body[expectedMonthIndex].reservationCount + 1,
+    expect(count(after.body, "2024-03-10")).toBe(
+      count(before.body, "2024-03-10"),
     );
-
-    for (const [index, entry] of response.body.entries()) {
-      if (index !== expectedMonthIndex) {
-        expect(entry.reservationCount).toBe(
-          beforeResponse.body[index].reservationCount,
-        );
-      }
-    }
   });
 
-  it("supports date range presets and rejects unknown ranges", async () => {
-    const expectedLengths = {
-      today: 24,
-      "3d": 3,
-      week: 7,
-      "7d": 7,
-      "3w": 21,
-      "30d": 30,
-      "3m": 13,
-      "12m": 12,
-    };
+  it("uses monthly buckets for custom ranges longer than six months", async () => {
+    const response = await getTrends(
+      "?range=custom&startDate=2024-01-15&endDate=2024-12-31",
+    );
+    expect(response.status).toBe(200);
+    expect(response.body.granularity).toBe("month");
+    expect(response.body.data).toHaveLength(12);
+    expect(response.body.data[0].period).toBe("2024-01-15");
+    expect(response.body.data[0].periodEnd).toBe("2024-01-31");
+  });
 
-    for (const [range, length] of Object.entries(expectedLengths)) {
-      const response = await request(app)
-        .get(`/api/admin/dashboard/monthly-booking-trends?range=${range}`)
-        .set("Cookie", `accessToken=${adminToken}`);
-      expect(response.status).toBe(200);
-      expect(response.body).toHaveLength(length);
+  it("rejects invalid, future, reversed, and over-12-month ranges", async () => {
+    const tomorrow = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    const invalidQueries = [
+      "?range=bogus",
+      "?range=custom",
+      "?range=custom&startDate=2024-02-30&endDate=2024-03-01",
+      "?range=custom&startDate=2024-03-02&endDate=2024-03-01",
+      `?range=custom&startDate=2024-03-01&endDate=${tomorrow}`,
+      "?range=custom&startDate=2023-01-01&endDate=2024-01-01",
+    ];
+
+    for (const query of invalidQueries) {
+      const response = await getTrends(query);
+      expect(response.status, query).toBe(400);
     }
 
-    const invalid = await request(app)
-      .get("/api/admin/dashboard/monthly-booking-trends?range=bogus")
-      .set("Cookie", `accessToken=${adminToken}`);
-    expect(invalid.status).toBe(400);
+    const maxRange = await getTrends(
+      "?range=custom&startDate=2023-01-02&endDate=2024-01-01",
+    );
+    expect(maxRange.status).toBe(200);
   });
 
   it("requires administrator authorization", async () => {

@@ -1,4 +1,4 @@
-import { api } from "./api";
+﻿import { api } from "./api";
 
 export type DashboardStats = {
   totalUsers: number;
@@ -12,7 +12,8 @@ export type DashboardStats = {
 };
 
 export type MonthlyBookingTrend = {
-  month: string;
+  period: string;
+  periodEnd: string;
   reservationCount: number;
 };
 
@@ -56,22 +57,26 @@ export const getDashboardOverview = async (): Promise<DashboardOverview> => {
   return response.data;
 };
 
-export type BookingTrendRange =
-  | "today"
-  | "3d"
-  | "week"
-  | "7d"
-  | "3w"
-  | "30d"
-  | "3m"
-  | "12m";
+export type BookingTrendRange = "7d" | "30d" | "90d" | "6m" | "12m" | "custom";
+
+export type BookingTrendGranularity = "day" | "week" | "month";
+
+export type BookingTrendsResponse = {
+  range: BookingTrendRange;
+  timeZone: string;
+  startDate: string;
+  endDate: string;
+  granularity: BookingTrendGranularity;
+  data: MonthlyBookingTrend[];
+};
 
 export const getMonthlyBookingTrends = async (
-  range: BookingTrendRange = "12m",
-): Promise<MonthlyBookingTrend[]> => {
-  const response = await api.get<MonthlyBookingTrend[]>(
+  range: BookingTrendRange = "30d",
+  customRange?: { startDate: string; endDate: string },
+): Promise<BookingTrendsResponse> => {
+  const response = await api.get<BookingTrendsResponse>(
     "/admin/dashboard/monthly-booking-trends",
-    { params: { range } },
+    { params: range === "custom" ? { range, ...customRange } : { range } },
   );
 
   return response.data;

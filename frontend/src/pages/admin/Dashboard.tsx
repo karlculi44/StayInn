@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import {
   getDashboardStats,
   getMonthlyBookingTrends,
+  type BookingTrendGranularity,
   type BookingTrendRange,
+  type BookingTrendsResponse,
   type DashboardStats,
   type MonthlyBookingTrend,
 } from "../../services/dashboard.service";
@@ -32,83 +34,64 @@ import {
 
 type TooltipSnapshot = { name: string | number | undefined; count: number };
 
-const TREND_RANGE_OPTIONS: {
-  value: BookingTrendRange;
-  label: string;
-  description: string;
-  noun: string;
-}[] = [
-  { value: "today", label: "Today", description: "hour · today", noun: "hour" },
-  {
-    value: "3d",
-    label: "Last 3 days",
-    description: "day · last 3 days",
-    noun: "day",
-  },
-  {
-    value: "week",
-    label: "This week",
-    description: "day · this week (Mon–Sun)",
-    noun: "day",
-  },
-  {
-    value: "7d",
-    label: "Last 7 days",
-    description: "day · last 7 days",
-    noun: "day",
-  },
-  {
-    value: "3w",
-    label: "Last 3 weeks",
-    description: "day · last 3 weeks",
-    noun: "day",
-  },
-  {
-    value: "30d",
-    label: "Last 30 days",
-    description: "day · last 30 days",
-    noun: "day",
-  },
-  {
-    value: "3m",
-    label: "Last 3 months",
-    description: "week · last 3 months",
-    noun: "week",
-  },
-  {
-    value: "12m",
-    label: "Last 12 months",
-    description: "month · latest 12 calendar months",
-    noun: "month",
-  },
+const TREND_RANGE_OPTIONS: { value: BookingTrendRange; label: string }[] = [
+  { value: "7d", label: "Last 7 Days" },
+  { value: "30d", label: "Last 30 Days" },
+  { value: "90d", label: "Last 90 Days" },
+  { value: "6m", label: "Last 6 Months" },
+  { value: "12m", label: "Last 12 Months" },
+  { value: "custom", label: "Custom Range" },
 ];
 
-// Bucket labels arrive as YYYY-MM (month), YYYY-MM-DD (day/week) or YYYY-MM-DDTHH:00 (hour).
-const formatTrendMonth = (bucket: string) => {
-  if (bucket.length === 7) {
+const TREND_TIME_ZONE = "Asia/Manila";
+
+const getManilaToday = () =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: TREND_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+// Earliest allowed start for a given end date: the day after the same date 12 months earlier.
+const getEarliestStart = (endDate: string) => {
+  const [year, month, day] = endDate.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year - 1, month, 0)).getUTCDate();
+  const date = new Date(
+    Date.UTC(year - 1, month - 1, Math.min(day, lastDay) + 1),
+  );
+  return date.toISOString().slice(0, 10);
+};
+
+const formatDay = (date: string, withYear = false) =>
+  new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(withYear ? { year: "numeric" } : {}),
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00.000Z`));
+
+const formatTrendLabel = (
+  trend: MonthlyBookingTrend,
+  granularity: BookingTrendGranularity,
+) => {
+  if (granularity === "month") {
     return new Intl.DateTimeFormat("en-US", {
       month: "short",
       year: "2-digit",
       timeZone: "UTC",
-    }).format(new Date(`${bucket}-01T00:00:00.000Z`));
+    }).format(new Date(`${trend.period}T00:00:00.000Z`));
   }
 
-  if (bucket.length > 10) {
-    return new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      hour12: true,
-      timeZone: "UTC",
-    }).format(new Date(`${bucket}:00Z`));
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${bucket}T00:00:00.000Z`));
+  return formatDay(trend.period);
 };
 
-// Remembers the last hovered segment so its content stays rendered while fading out.
+const formatTrendTooltipLabel = (trend: MonthlyBookingTrend) =>
+  trend.period === trend.periodEnd
+    ? formatDay(trend.period, true)
+    : `${formatDay(trend.period, true)} \u2013 ${formatDay(trend.periodEnd, true)}`;
+
+    // Remembers the last hovered segment so its content stays rendered while fading out.
 function ReservationTooltip({
   active,
   name,
@@ -152,10 +135,21 @@ function ReservationTooltip({
 
 export default function AdminPage({ title = "Overview" }: { title?: string }) {
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [monthlyTrends, setMonthlyTrends] = useState<MonthlyBookingTrend[]>([]);
+  const [trendResult, setTrendResult] = useState<BookingTrendsResponse | null>(
+    null,
+  );
   const [isMonthlyTrendsLoading, setIsMonthlyTrendsLoading] = useState(true);
   const [monthlyTrendsError, setMonthlyTrendsError] = useState("");
-  const [trendRange, setTrendRange] = useState<BookingTrendRange>("12m");
+  const [trendRange, setTrendRange] = useState<BookingTrendRange>("30d");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+  const [customApplied, setCustomApplied] = useState<{
+    startDate: string;
+    endDate: string;
+  } | null>(null);
+  const [customError, setCustomError] = useState("");
+  const today = getManilaToday();
+  const monthlyTrends = trendResult?.data ?? [];
   const [trendReloadKey, setTrendReloadKey] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -179,11 +173,18 @@ export default function AdminPage({ title = "Overview" }: { title?: string }) {
   useEffect(() => {
     let cancelled = false;
 
+    if (trendRange === "custom" && !customApplied) {
+      return;
+    }
+
     const loadMonthlyTrends = async () => {
       try {
-        const data = await getMonthlyBookingTrends(trendRange);
+        const data = await getMonthlyBookingTrends(
+          trendRange,
+          customApplied ?? undefined,
+        );
         if (!cancelled) {
-          setMonthlyTrends(data);
+          setTrendResult(data);
         }
       } catch {
         if (!cancelled) {
@@ -201,12 +202,32 @@ export default function AdminPage({ title = "Overview" }: { title?: string }) {
     return () => {
       cancelled = true;
     };
-  }, [trendRange, trendReloadKey]);
+  }, [trendRange, customApplied, trendReloadKey]);
 
   const changeTrendRange = (value: BookingTrendRange) => {
     setMonthlyTrendsError("");
-    setIsMonthlyTrendsLoading(true);
+    setCustomError("");
+    if (value !== "custom") {
+      setIsMonthlyTrendsLoading(true);
+    }
     setTrendRange(value);
+  };
+
+  const applyCustomRange = () => {
+    if (!customStart || !customEnd) {
+      setCustomError("Select both a start and an end date.");
+    } else if (customStart > customEnd) {
+      setCustomError("Start date must not be after the end date.");
+    } else if (customEnd > today) {
+      setCustomError("Dates cannot be in the future.");
+    } else if (customStart < getEarliestStart(customEnd)) {
+      setCustomError("Date range cannot exceed 12 months.");
+    } else {
+      setCustomError("");
+      setMonthlyTrendsError("");
+      setIsMonthlyTrendsLoading(true);
+      setCustomApplied({ startDate: customStart, endDate: customEnd });
+    }
   };
 
   const refreshMonthlyTrends = () => {
@@ -410,38 +431,101 @@ export default function AdminPage({ title = "Overview" }: { title?: string }) {
                   <h2 className="font-display text-2xl">Booking Trends</h2>
                   <p className="mt-1 text-sm text-muted">
                     Reservations created per{" "}
-                    {
-                      TREND_RANGE_OPTIONS.find((o) => o.value === trendRange)
-                        ?.description
-                    }
+                    {trendResult?.granularity ?? "day"}
+                    {trendResult &&
+                    !(trendRange === "custom" && !customApplied)
+                      ? ` · ${formatDay(trendResult.startDate, true)} \u2013 ${formatDay(trendResult.endDate, true)} (Philippine Time)`
+                      : " · Philippine Time"}
                   </p>
                 </div>
-                <Select
-                  value={trendRange}
-                  onValueChange={(value) =>
-                    changeTrendRange(value as BookingTrendRange)
-                  }
-                >
-                  <SelectTrigger
-                    aria-label="Booking trend date range"
-                    className="w-44"
+                <div className="flex flex-wrap items-end gap-2">
+                  <Select
+                    value={trendRange}
+                    onValueChange={(value) =>
+                      changeTrendRange(value as BookingTrendRange)
+                    }
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TREND_RANGE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger
+                      aria-label="Booking trend date range"
+                      className="w-44"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TREND_RANGE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
+              {trendRange === "custom" && (
+                <div className="mt-4">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div>
+                      <label
+                        htmlFor="trend-start-date"
+                        className="text-xs font-medium text-muted"
+                      >
+                        Start date
+                      </label>
+                      <input
+                        id="trend-start-date"
+                        type="date"
+                        max={customEnd || today}
+                        min={customEnd ? getEarliestStart(customEnd) : undefined}
+                        value={customStart}
+                        onChange={(event) => setCustomStart(event.target.value)}
+                        className="mt-1 block rounded-xl border px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="trend-end-date"
+                        className="text-xs font-medium text-muted"
+                      >
+                        End date
+                      </label>
+                      <input
+                        id="trend-end-date"
+                        type="date"
+                        max={today}
+                        min={customStart || undefined}
+                        value={customEnd}
+                        onChange={(event) => setCustomEnd(event.target.value)}
+                        className="mt-1 block rounded-xl border px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={applyCustomRange}
+                      className={`rounded-lg px-4 py-2 text-sm font-semibold ${adminRaisedSage}`}
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {customError && (
+                    <p role="alert" className="mt-2 text-sm text-red-700">
+                      {customError}
+                    </p>
+                  )}
+                  <p className="mt-2 text-xs text-muted">
+                    Up to 12 months, no future dates.
+                  </p>
+                </div>
+              )}
+
               <div className="relative mt-4 h-80 w-full">
-                {isMonthlyTrendsLoading ? (
+                {trendRange === "custom" && !customApplied ? (
                   <p className="flex h-full items-center justify-center text-sm text-muted">
-                    Loading monthly booking trends...
+                    Choose a start and end date, then apply.
+                  </p>
+                ) : isMonthlyTrendsLoading ? (
+                  <p className="flex h-full items-center justify-center text-sm text-muted">
+                    Loading booking trends...
                   </p>
                 ) : monthlyTrendsError ? (
                   <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
@@ -469,11 +553,19 @@ export default function AdminPage({ title = "Overview" }: { title?: string }) {
                           stroke="var(--app-chart-grid)"
                         />
                         <XAxis
-                          dataKey="month"
-                          tickFormatter={formatTrendMonth}
+                          dataKey="period"
+                          tickFormatter={(period: string) => {
+                            const trend = monthlyTrends.find(
+                              (entry) => entry.period === period,
+                            );
+                            return trend && trendResult
+                              ? formatTrendLabel(trend, trendResult.granularity)
+                              : period;
+                          }}
                           angle={-45}
                           textAnchor="end"
-                          interval={0}
+                          interval="preserveStartEnd"
+                          minTickGap={8}
                           height={56}
                           tick={{
                             fill: "var(--app-chart-muted)",
@@ -493,9 +585,14 @@ export default function AdminPage({ title = "Overview" }: { title?: string }) {
                           tickLine={false}
                         />
                         <Tooltip
-                          labelFormatter={(label) =>
-                            formatTrendMonth(String(label))
-                          }
+                          labelFormatter={(label) => {
+                            const trend = monthlyTrends.find(
+                              (entry) => entry.period === label,
+                            );
+                            return trend
+                              ? formatTrendTooltipLabel(trend)
+                              : String(label);
+                          }}
                           formatter={(value) => [
                             `${value} ${Number(value) === 1 ? "reservation" : "reservations"}`,
                             "Created",
