@@ -283,7 +283,7 @@ export default function Rooms() {
                     </ButtonLink>
                     <ButtonLink
                       to={`/rooms/${room.id}?availability=calendar`}
-                      className="flex-1"
+                      className="flex-1 text-center lg:whitespace-nowrap"
                     >
                       Check availability
                     </ButtonLink>
