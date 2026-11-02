@@ -74,9 +74,9 @@ export default function Navbar() {
                 >
                   Sign in
                 </NavLink>
-                <div className="hidden md:block">
-                  <ButtonLink to="/register" className="px-4 py-2">
-                    Get started
+                <div className="cta-glow hidden md:block">
+                  <ButtonLink to="/register" className="cta-3d px-4 py-2">
+                    Book your stay
                   </ButtonLink>
                 </div>
               </>

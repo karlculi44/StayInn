@@ -62,7 +62,7 @@ export default function GuestDashboardSidebar() {
   ];
 
   return (
-    <aside className="dashboard-sidebar guest-dashboard-sidebar hidden w-full shrink-0 rounded-2xl p-3 md:block">
+    <aside className="dashboard-sidebar guest-dashboard-sidebar hidden w-full shrink-0 rounded-2xl p-3 md:sticky md:top-24 md:block md:self-start">
       <SidebarNavGroups groups={groups} ariaLabel="Guest dashboard" />
     </aside>
   );
