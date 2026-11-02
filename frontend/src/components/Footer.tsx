@@ -17,7 +17,7 @@ export default function Footer() {
   return (
     <footer className="stayinn-gradient-panel relative isolate overflow-hidden text-white">
       <div className="pointer-events-none absolute -right-24 -top-40 -z-10 size-120 rounded-full bg-cyan-300/10 blur-3xl" />
-      <div className="mx-auto grid max-w-360 gap-12 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_0.7fr_0.8fr] lg:px-12 lg:py-20">
+      <div className="mx-auto grid max-w-5xl gap-8 px-5 py-8 sm:px-8 md:grid-cols-[1.4fr_0.7fr_0.8fr] lg:px-12 lg:py-10">
         <div>
           <Link
             to="/"
@@ -84,7 +84,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-360 flex-col gap-2 px-5 py-5 text-xs text-white/50 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-5 py-3 text-xs text-white/50 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
           <span>© 2025 StayInn. Made for slow mornings.</span>
           <Link to="/" className="w-fit hover:text-white/80">
             Your stay, considered.

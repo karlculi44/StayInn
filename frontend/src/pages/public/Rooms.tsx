@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, ButtonLink } from "../../components/ui/Button";
-import { EmptyState, ErrorState, Loading } from "../../components/ui/States";
+import { EmptyState, ErrorState } from "../../components/ui/States";
+import RoomsSkeleton from "../../components/RoomsSkeleton";
 import {
   Select,
   SelectContent,
@@ -127,11 +128,7 @@ export default function Rooms() {
           </Select>
         </div>
       )}
-      {isLoading && (
-        <div className="mt-10">
-          <Loading label="Loading rooms..." />
-        </div>
-      )}
+      {isLoading && <RoomsSkeleton count={pageSize} />}
       {!isLoading && hasError && (
         <div className="mt-10 space-y-4">
           <ErrorState message="We couldn't load rooms right now. Please try again." />

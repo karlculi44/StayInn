@@ -23,13 +23,16 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-cream">
-      <header className="fixed inset-x-0 top-0 z-30 flex h-20 items-center justify-between border-b border-black/5 bg-white px-5 lg:px-8">
-        <Link to="/" className="font-display text-2xl font-bold text-sage">
+      <header className="fixed inset-x-0 top-0 z-30 grid h-20 grid-cols-[1fr_auto] items-center border-b border-black/5 bg-cream px-4 sm:px-6 md:grid-cols-[1fr_auto_1fr] lg:px-8">
+        <Link
+          to="/"
+          className="font-display text-2xl font-bold tracking-tight text-sage"
+        >
           stay<span className="text-gold">inn</span>
         </Link>
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-8 md:flex"
+          className="hidden items-center justify-self-center gap-8 md:flex"
         >
           {links.map((link) => (
             <NavLink
@@ -45,7 +48,7 @@ export default function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
+        <div className="flex min-h-9 items-center justify-self-end gap-3 sm:min-w-52">
           <div className="hidden lg:block">
             <LiveClock />
           </div>

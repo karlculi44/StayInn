@@ -22,8 +22,8 @@ export default function Navbar() {
   const { unreadCount, refreshUnreadCount } = useUnreadNotificationCount();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-black/5 bg-cream/95">
-      <div className="grid w-full grid-cols-[1fr_auto] items-center px-4 py-5 sm:px-6 md:grid-cols-[1fr_auto_1fr] lg:px-8">
+    <header className="sticky top-0 z-30 h-20 border-b border-black/5 bg-cream">
+      <div className="grid h-full w-full grid-cols-[1fr_auto] items-center px-4 sm:px-6 md:grid-cols-[1fr_auto_1fr] lg:px-8">
         <Link
           to="/"
           className="font-display text-2xl font-bold tracking-tight text-sage"
