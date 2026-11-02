@@ -32,7 +32,7 @@ export default function SidebarNavGroups({
   }>({ pathname, groups: {} });
 
   return (
-    <nav aria-label={ariaLabel} className="grid gap-1">
+    <nav aria-label={ariaLabel} className="dashboard-sidebar-nav grid gap-2">
       {groups.map((group) => {
         const active = group.items.some((item) => isItemActive(item, pathname));
         const override =
@@ -59,7 +59,7 @@ export default function SidebarNavGroups({
                   },
                 })
               }
-              className="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left text-sm font-bold text-ink hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+              className="dashboard-sidebar-group flex min-h-10 w-full items-center justify-between rounded-xl px-3 text-left text-[0.68rem] font-bold uppercase tracking-[0.14em] text-muted hover:bg-cream/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
             >
               {group.label}
               <svg
@@ -79,7 +79,7 @@ export default function SidebarNavGroups({
               inert={!open}
             >
               <div className="min-h-0 overflow-hidden">
-                <div className="grid gap-1 pb-2 pl-3">
+                <div className="dashboard-sidebar-items grid gap-1 pb-2 pl-2">
                   {group.items.map((item) => {
                     const selected = isItemActive(item, pathname);
                     return (
@@ -87,7 +87,7 @@ export default function SidebarNavGroups({
                         key={item.to}
                         to={item.to}
                         aria-current={selected ? "page" : undefined}
-                        className={`flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${selected ? "bg-sage font-bold text-white" : "text-muted hover:bg-cream hover:text-ink"}`}
+                        className={`dashboard-sidebar-link flex min-h-10 items-center rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${selected ? "bg-sage font-bold text-white" : "text-muted hover:bg-cream hover:text-ink"}`}
                       >
                         {item.icon}
                         {item.label}

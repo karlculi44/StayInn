@@ -5,7 +5,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost";
 };
 const styles = {
-  primary: "bg-sage text-white hover:bg-sage-dark",
+  primary: "stayinn-gradient-action text-white",
   secondary: "border border-sage text-sage hover:bg-sage/10",
   ghost: "text-sage hover:bg-sage/10",
 };

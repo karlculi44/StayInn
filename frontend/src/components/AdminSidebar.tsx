@@ -86,11 +86,65 @@ export default function AdminSidebar() {
   }));
 
   return (
-    <aside className="hidden w-full shrink-0 border-b border-black/5 bg-white p-4 md:block lg:fixed lg:inset-y-0 lg:left-0 lg:top-20 lg:z-20 lg:flex lg:h-[calc(100vh-80px)] lg:w-64 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-6">
-      <p className="mb-5 px-3 text-xs font-bold uppercase tracking-widest text-muted">
-        Management
-      </p>
+    <aside className="dashboard-sidebar hidden w-full shrink-0 border-b border-black/5 p-4 md:block lg:fixed lg:inset-y-0 lg:left-0 lg:top-20 lg:z-20 lg:flex lg:h-[calc(100vh-80px)] lg:w-64 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-5">
+      <div className="dashboard-sidebar-heading mb-5 flex items-center gap-3 px-2 py-2">
+        <span className="dashboard-sidebar-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 20V8l8-4 8 4v12M8 20v-6h8v6M8 9h.01M12 9h.01M16 9h.01" />
+          </svg>
+        </span>
+        <span>
+          <span className="block text-sm font-semibold text-ink">
+            Management
+          </span>
+          <span className="mt-0.5 block text-[0.65rem] font-medium uppercase tracking-[0.16em] text-muted">
+            StayInn dashboard
+          </span>
+        </span>
+      </div>
       <SidebarNavGroups groups={groups} ariaLabel="Admin management" />
+      <div className="sidebar-architecture" aria-hidden="true">
+        <svg viewBox="0 0 256 170" fill="none" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <pattern id="city-grid-a" width="6" height="7" patternUnits="userSpaceOnUse">
+              <path d="M0 .5h6M3 0v7" />
+            </pattern>
+            <pattern id="city-grid-b" width="5" height="5" patternUnits="userSpaceOnUse">
+              <path d="M0 .5h5" />
+            </pattern>
+            <pattern id="city-grid-c" width="4" height="6" patternUnits="userSpaceOnUse">
+              <path d="M.5 0v6" />
+            </pattern>
+          </defs>
+          <g className="city-layer city-far">
+            <path className="city-body" d="M6 160V82h26v78M32 160V96h18v64M70 160V70l14-10 14 10v90M196 160V86h22v74M218 160V70h18v90M236 160V100h16v60" />
+            <path d="M12 82v-10M19 82V68M77 62V50M84 60V44M89 62V52M222 70V58M228 70V62" />
+            <path d="M6 90h26M6 104h26M6 118h26M70 84h28M70 98h28M70 112h28M196 100h22M218 84h18M218 100h18" />
+          </g>
+          <g className="city-layer city-mid">
+            <path className="city-body" d="M40 160V60h30v100Z" />
+            <path d="M40 72h30M40 160V60l5-6h20l5 6M55 54V30M55 30l-2 8M55 30l2 8M47 60v100M63 60v100" />
+            <rect className="city-windows" x="49" y="76" width="12" height="78" fill="url(#city-grid-b)" stroke="none" />
+            <path className="city-body" d="M96 160V44l22-14 22 14v116Z" />
+            <path d="M96 44h44M96 66h44M96 90h44M118 30V8M118 8l-3 14M118 8l3 14M106 44v116M130 44v116" />
+            <rect className="city-windows" x="100" y="48" width="36" height="108" fill="url(#city-grid-a)" stroke="none" />
+            <path className="city-body" d="M146 160V76h14V58h18v18h8v84Z" />
+            <path d="M146 76h14M160 58h18M160 76h26M168 58V44M152 160V76M180 160V76" />
+            <rect className="city-windows" x="154" y="82" width="26" height="72" fill="url(#city-grid-c)" stroke="none" />
+            <path className="city-body" d="M186 160V92l16-10h16v78Z" />
+            <path d="M186 92h32M202 82v78M194 160V92M210 160V82" />
+          </g>
+          <g className="city-layer city-front">
+            <path className="city-body" d="M0 160v-34h22v34M22 160v-24h30v24" />
+            <path d="M0 134h22M0 142h22M0 150h22M22 144h30M22 152h30M30 160v-24M40 160v-24" />
+            <path className="city-body" d="M72 160v-46c0-6 4-10 10-10h14c6 0 10 4 10 10v46Z" />
+            <path d="M72 120h34M72 132h34M72 144h34M89 104v56M80 104v56M98 104v56" />
+            <path className="city-body" d="M122 160v-38h30v38M164 160v-30l14-8h22v38M206 160v-34h22v34M228 160v-22h28v22" />
+            <path d="M122 132h30M122 144h30M137 122v38M164 142h36M164 152h36M182 122v38M206 138h22M206 150h22M217 126v34M228 148h28M242 138v22" />
+          </g>
+          <path className="city-ground" d="M0 160h256" />
+        </svg>
+      </div>
     </aside>
   );
 }
