@@ -24,7 +24,7 @@ services:
       - key: FRONTEND_URL
         fromService:
           type: web
-          name: stayinn-frontend
+          name: stayinn
           envVarKey: RENDER_EXTERNAL_URL
       - key: PROFILE_IMAGE_UPLOAD_DIR
         value: /app/uploads/profile-images
@@ -34,7 +34,7 @@ services:
         value: /app/uploads/room-types
 
   - type: web
-    name: stayinn-frontend
+    name: stayinn
     runtime: docker
     plan: free
     dockerfilePath: ./frontend/Dockerfile
