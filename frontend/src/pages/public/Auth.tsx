@@ -60,6 +60,7 @@ export default function Auth({ register = false }: { register?: boolean }) {
 
     const formData = new FormData(event.currentTarget);
     let accountCreated = false;
+    let loginAccepted = false;
 
     try {
       const email = formData.get("email") as string;
@@ -97,6 +98,7 @@ export default function Auth({ register = false }: { register?: boolean }) {
       }
 
       await loginUser(email, password);
+      loginAccepted = true;
       const currentUser = await getMe();
 
       setUser(currentUser);
@@ -120,7 +122,12 @@ export default function Auth({ register = false }: { register?: boolean }) {
       const message = register
         ? (getRegistrationErrorMessage(submitError) ??
           "Unable to create your account.")
-        : "Invalid email or password.";
+        : loginAccepted
+          ? "Your credentials were accepted, but we couldn't establish your session. Please try again."
+          : axios.isAxiosError(submitError) &&
+              submitError.response?.status === 401
+            ? "Invalid email or password."
+            : "Unable to sign in. Please check your connection and try again.";
 
       setError(message);
       notify.errorMessage(message);

@@ -42,6 +42,8 @@ services:
     healthCheckPath: /
     envVars:
       - key: VITE_API_URL
+        value: /api
+      - key: API_PROXY_TARGET
         fromService:
           type: web
           name: stayinn-backend

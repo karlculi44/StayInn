@@ -19,6 +19,7 @@ describe("getApiBaseUrl", () => {
       getApiBaseUrl("https://api.example.com/api", true),
       "https://api.example.com/api",
     );
+    assert.equal(getApiBaseUrl("/api", true), "/api");
     assert.throws(
       () => getApiBaseUrl(undefined, true),
       /VITE_API_URL is required/,
@@ -58,6 +59,7 @@ describe("validateApiUrl", () => {
       validateApiUrl("https://api.example.com/api", true),
       "https://api.example.com/api",
     );
+    assert.equal(validateApiUrl("/api", true), "/api");
   });
 
   it("rejects public HTTP API URLs in production", () => {

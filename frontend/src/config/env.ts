@@ -88,6 +88,10 @@ export function validateApiUrl(
     throw new Error("VITE_API_URL is required.");
   }
 
+  if (production && value.trim() === "/api") {
+    return "/api";
+  }
+
   let url: URL;
 
   try {
@@ -125,7 +129,12 @@ export function getApiBaseUrl(
     return "/api";
   }
 
-  const apiUrl = new URL(validateApiUrl(value, true));
+  const validatedApiUrl = validateApiUrl(value, true);
+  if (validatedApiUrl === "/api") {
+    return validatedApiUrl;
+  }
+
+  const apiUrl = new URL(validatedApiUrl);
   const path = apiUrl.pathname.replace(/\/+$/, "");
   apiUrl.pathname = path.endsWith("/api") ? path : `${path}/api`;
   return apiUrl.toString().replace(/\/$/, "");
