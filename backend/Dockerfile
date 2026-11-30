@@ -26,6 +26,7 @@ COPY --chown=node:node --from=build /app/node_modules ./node_modules
 COPY --chown=node:node --from=build /app/dist ./dist
 COPY --chown=node:node --from=build /app/prisma ./prisma
 COPY --chown=node:node --from=build /app/prisma.config.ts ./prisma.config.ts
+COPY --chown=node:node start-render.sh ./start-render.sh
 
 RUN mkdir -p /app/uploads/profile-images /app/uploads/room-types \
     && chown node:node /app/uploads /app/uploads/profile-images /app/uploads/room-types

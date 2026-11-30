@@ -7,7 +7,7 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /api/health/ready
-    dockerCommand: /bin/sh -c "npx prisma migrate deploy && exec node dist/server.js"
+    dockerCommand: /bin/sh /app/start-render.sh
     envVars:
       - key: NODE_ENV
         value: production

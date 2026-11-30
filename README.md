@@ -175,6 +175,6 @@ The backend production build generates the Prisma client and compiles runtime so
 
 The root `render.yaml` defines free Docker Web Services for the frontend and backend, plus a Render PostgreSQL database. The Blueprint wires the Render-assigned service URLs into `VITE_API_URL` and `FRONTEND_URL`; the frontend accepts the backend origin and appends `/api` when building its API base URL.
 
-To deploy, push the repository to GitHub, create a Blueprint from that repository in Render, and review the services before confirming. Render generates separate JWT secrets for the backend. The backend applies Prisma migrations before starting; migration failures prevent the API from starting.
+To deploy, push the repository to GitHub, create a Blueprint from that repository in Render, and review the services before confirming. Render generates separate JWT secrets for the backend. The backend runs `start-render.sh` to apply Prisma migrations before starting; migration failures prevent the API from starting.
 
 This free configuration is for a portfolio/demo, not durable production data: Render's free Postgres database expires after 30 days, and the free web services' local filesystems are ephemeral, so uploaded profile and room images can disappear on restart or deploy. Upgrade the database before its expiry if you need to keep its data. Persistent image storage requires a paid backend service with a disk or a separately configured object-storage service.
