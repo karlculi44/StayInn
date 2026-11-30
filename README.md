@@ -76,6 +76,8 @@ npm run dev
 
 Open `http://localhost:5173`. The frontend sends API calls to the relative `/api` path, and Vite proxies those requests to `http://127.0.0.1:5000` by default. No LAN address or API base URL is embedded in frontend code. Keep the existing Axios client, credentialed requests, and authentication flow; development cookies remain `HttpOnly`, `SameSite=Lax`, and non-secure for local HTTP.
 
+Public registration creates the account and then signs the user in. If automatic sign-in fails after creation, the user is directed to the sign-in page rather than asked to register again.
+
 `API_PROXY_TARGET` in `frontend\.env` can optionally change the local backend origin (for example, if `PORT` is changed). It must be an HTTP(S) origin without a path; Vite forwards `/api` paths unchanged. This is Vite-only development configuration and is not exposed to browser code.
 
 ## LAN testing

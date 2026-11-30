@@ -59,6 +59,7 @@ export default function Auth({ register = false }: { register?: boolean }) {
     setIsLoading(true);
 
     const formData = new FormData(event.currentTarget);
+    let accountCreated = false;
 
     try {
       const email = formData.get("email") as string;
@@ -92,10 +93,10 @@ export default function Auth({ register = false }: { register?: boolean }) {
           email,
           password,
         });
-      } else {
-        await loginUser(email, password);
+        accountCreated = true;
       }
 
+      await loginUser(email, password);
       const currentUser = await getMe();
 
       setUser(currentUser);
@@ -107,6 +108,15 @@ export default function Auth({ register = false }: { register?: boolean }) {
       );
       navigate(currentUser.role === "ADMIN" ? "/admin" : "/dashboard");
     } catch (submitError) {
+      if (accountCreated) {
+        notify.warning(
+          "Account created",
+          "We couldn't sign you in automatically. Please sign in.",
+        );
+        navigate("/login");
+        return;
+      }
+
       const message = register
         ? (getRegistrationErrorMessage(submitError) ??
           "Unable to create your account.")
