@@ -26,7 +26,7 @@ export default function Navbar() {
       <div className="grid h-full w-full grid-cols-[1fr_auto] items-center px-4 sm:px-6 md:grid-cols-[1fr_auto_1fr] lg:px-8">
         <Link
           to="/"
-          className="font-display text-2xl font-bold tracking-tight text-sage"
+          className="justify-self-start font-display text-2xl font-bold tracking-tight text-sage"
         >
           stay<span className="text-gold">inn</span>
         </Link>
