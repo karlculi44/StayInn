@@ -4,7 +4,9 @@ import {
   getGuestUsers,
   getUsers,
   getUserById,
+  getUserForEdit,
   getUserProfilePicture,
+  updateUser,
   updateUserRole,
   deleteUser,
 } from "../controllers/user.controller.js";
@@ -12,6 +14,7 @@ import { verifyToken, authorize } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   createUserSchema,
+  updateUserSchema,
   updateUserRoleSchema,
 } from "../schemas/user.schema.js";
 
@@ -32,7 +35,15 @@ router.get(
   authorize("ADMIN"),
   getUserProfilePicture,
 );
+router.get("/:id/edit", verifyToken, authorize("ADMIN"), getUserForEdit);
 router.get("/:id", verifyToken, authorize("ADMIN"), getUserById);
+router.patch(
+  "/:id",
+  verifyToken,
+  authorize("ADMIN"),
+  validate(updateUserSchema),
+  updateUser,
+);
 router.patch(
   "/:id/role",
   verifyToken,

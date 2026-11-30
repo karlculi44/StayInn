@@ -51,11 +51,13 @@ npx tsx prisma/seed.ts
 
 The seed script refuses to run unless `NODE_ENV` is exactly `development`.
 
-The superadmin can create and delete admins and change guest/admin roles. Admins can create and delete guests only; neither role can delete or change a superadmin account through the users page. Applying the included migrations promotes the existing `kzculi@stayinn.com` account to superadmin if it exists. If it does not exist when migrations run, create the account first and have a database administrator explicitly promote it afterward:
+The superadmin can create and delete admins and change guest/admin roles. Admins can create and delete guests only; neither role can delete a superadmin account or change its role through the users page. Applying the included migrations promotes the existing `kzculi@stayinn.com` account to superadmin if it exists. If it does not exist when migrations run, create the account first and have a database administrator explicitly promote it afterward:
 
 ```sql
 UPDATE "User" SET "role" = 'SUPERADMIN' WHERE "email" = 'kzculi@stayinn.com';
 ```
+
+Superadmins can edit any user's profile details and reset passwords; admins can edit guests only. Only superadmins can change guest/admin roles, and superadmin roles remain protected. Password resets revoke the affected user's refresh tokens; existing access tokens remain valid until they expire.
 
 Users can be permanently deleted only after all `PENDING` and `CONFIRMED` reservations are resolved. Completed and cancelled reservations, along with room-status audit history, are retained with the deleted user's reference cleared; refresh tokens are removed and profile pictures are deleted.
 

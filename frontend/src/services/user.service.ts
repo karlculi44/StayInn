@@ -1,4 +1,5 @@
 import { api } from "./api";
+import type { User } from "../context/auth-context";
 
 export type AdminUser = {
   id: string;
@@ -8,6 +9,21 @@ export type AdminUser = {
   profilePictureUrl: string | null;
   role: "ADMIN" | "GUEST" | "SUPERADMIN";
   createdAt: string;
+};
+
+export type ManagedUser = Omit<User, "profilePictureUrl"> & {
+  updatedAt: string;
+};
+
+export type UpdateManagedUser = {
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  email: string;
+  birthdate?: string;
+  phoneNumber?: string;
+  role?: "ADMIN" | "GUEST";
+  password?: string;
 };
 
 export const createUser = async (data: {
@@ -33,6 +49,19 @@ export const getGuestUsers = async (): Promise<AdminUser[]> => {
 
 export const getUser = async (id: string) => {
   const response = await api.get(`/users/${id}`);
+  return response.data;
+};
+
+export const getUserForEdit = async (id: string): Promise<ManagedUser> => {
+  const response = await api.get<ManagedUser>(`/users/${id}/edit`);
+  return response.data;
+};
+
+export const updateUser = async (
+  id: string,
+  data: UpdateManagedUser,
+): Promise<ManagedUser> => {
+  const response = await api.patch<ManagedUser>(`/users/${id}`, data);
   return response.data;
 };
 

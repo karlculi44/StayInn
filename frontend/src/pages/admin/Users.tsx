@@ -1,11 +1,10 @@
 import { notify } from "../../utils/toast";
 import axios from "axios";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   createUser,
   getUsers,
-  updateUserRole,
   deleteUser,
   type AdminUser,
 } from "../../services/user.service";
@@ -14,6 +13,7 @@ import DataTable from "../../components/ui/DataTable";
 import ProfileAvatar from "../../components/ui/ProfileAvatar";
 import { useAuth } from "../../context/useAuth";
 import ConfirmDeleteModal from "../../components/ui/ConfirmDeleteModal";
+import EditUserModal from "./EditUserModal";
 import {
   adminRaisedDanger,
   adminRaisedDark,
@@ -36,8 +36,6 @@ export default function Users() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
-  const [selectedRole, setSelectedRole] = useState<ManageableRole>("GUEST");
-  const [isSaving, setIsSaving] = useState(false);
   const [actionError, setActionError] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -47,7 +45,7 @@ export default function Users() {
   const [createPassword, setCreatePassword] = useState("");
   const [createRole, setCreateRole] = useState<ManageableRole>("GUEST");
   const [createError, setCreateError] = useState("");
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, setUser: setCurrentUser } = useAuth();
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -155,34 +153,6 @@ export default function Users() {
     }
   };
 
-  const handleUpdateRole = useCallback(async (id: string) => {
-    setIsSaving(true);
-    setActionError("");
-
-    try {
-      const updatedUser = await updateUserRole(id, selectedRole);
-
-      setUsers((currentUsers) =>
-        currentUsers.map((user) =>
-          user.id === id ? { ...user, role: updatedUser.role } : user,
-        ),
-      );
-
-      setEditingUserId(null);
-      notify.success("User role updated successfully.");
-    } catch (error: unknown) {
-      if (axios.isAxiosError(error)) {
-        setActionError(
-          error.response?.data?.message ?? "Unable to update user role.",
-        );
-      } else {
-        setActionError("An unexpected error occurred.");
-      }
-    } finally {
-      setIsSaving(false);
-    }
-  }, [selectedRole]);
-
   const handleDeleteUser = async () => {
     if (!userToDelete) return;
 
@@ -263,52 +233,11 @@ export default function Users() {
       {
         accessorKey: "role",
         header: "Role",
-        cell: ({ row }) =>
-          editingUserId === row.original.id ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                value={selectedRole}
-                onValueChange={(value) =>
-                  setSelectedRole(value as ManageableRole)
-                }
-                disabled={isSaving}
-              >
-                <SelectTrigger
-                  className="h-10 w-32 rounded-lg px-3 py-2"
-                  aria-label={`Role for ${row.original.firstName} ${row.original.lastName}`}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="GUEST">GUEST</SelectItem>
-                  <SelectItem value="ADMIN">ADMIN</SelectItem>
-                </SelectContent>
-              </Select>
-              <button
-                type="button"
-                onClick={() => void handleUpdateRole(row.original.id)}
-                disabled={isSaving}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${adminRaisedSage}`}
-              >
-                {isSaving ? "Saving..." : "Save"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingUserId(null);
-                  setActionError("");
-                }}
-                disabled={isSaving}
-                className={`rounded-lg px-3 py-1.5 text-sm text-muted disabled:cursor-not-allowed disabled:opacity-50 ${adminRaisedLight}`}
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-              {row.original.role}
-            </span>
-          ),
+        cell: ({ row }) => (
+          <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
+            {row.original.role}
+          </span>
+        ),
         enableSorting: true,
       },
       {
@@ -328,21 +257,17 @@ export default function Users() {
               <button
                 type="button"
                 onClick={() => {
-                  if (user.role === "SUPERADMIN") return;
                   setEditingUserId(user.id);
-                  setSelectedRole(user.role);
                   setActionError("");
                 }}
                 disabled={
-                  currentUser?.id === user.id ||
-                  currentUser?.role !== "SUPERADMIN" ||
-                  user.role === "SUPERADMIN" ||
-                  deletingUserId === user.id ||
-                  isSaving
+                  (currentUser?.role !== "SUPERADMIN" &&
+                    !(currentUser?.role === "ADMIN" && user.role === "GUEST")) ||
+                  deletingUserId === user.id
                 }
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${adminRaisedSage}`}
               >
-                {currentUser?.id === user.id ? "Your Account" : "Edit Role"}
+                Edit User
               </button>
               <button
                 type="button"
@@ -354,8 +279,7 @@ export default function Users() {
                   currentUser?.id === user.id ||
                   user.role === "SUPERADMIN" ||
                   (user.role === "ADMIN" && currentUser?.role !== "SUPERADMIN") ||
-                  deletingUserId !== null ||
-                  isSaving
+                  deletingUserId !== null
                 }
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${adminRaisedDanger}`}
               >
@@ -371,10 +295,6 @@ export default function Users() {
       currentUser?.id,
       currentUser?.role,
       deletingUserId,
-      editingUserId,
-      handleUpdateRole,
-      isSaving,
-      selectedRole,
     ],
   );
 
@@ -464,6 +384,26 @@ export default function Users() {
         emptyMessage="No users match the selected search and filters."
         tableClassName="min-w-[52rem]"
       />
+      {editingUserId && currentUser && (
+        <EditUserModal
+          userId={editingUserId}
+          currentUserId={currentUser.id}
+          currentUserRole={currentUser.role}
+          onClose={() => setEditingUserId(null)}
+          onSaved={(updatedUser) => {
+            setUsers((currentUsers) =>
+              currentUsers.map((user) =>
+                user.id === updatedUser.id ? { ...user, ...updatedUser } : user,
+              ),
+            );
+            if (updatedUser.id === currentUser.id) {
+              setCurrentUser({ ...currentUser, ...updatedUser });
+            }
+            setEditingUserId(null);
+            notify.success("User updated successfully.");
+          }}
+        />
+      )}
       {isCreateOpen && (
         <div
           className="fixed inset-0 z-50 flex cursor-pointer items-center justify-center overflow-y-auto bg-black/50 p-4"

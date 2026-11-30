@@ -11,6 +11,7 @@ import {
   storeProfilePicture,
 } from "../services/profilePicture.js";
 import hashToken from "../utils/hashToken.js";
+import { calculateAge, parseDateOnly } from "../utils/age.js";
 
 const createdUserIds: string[] = [];
 const createdReservationIds: string[] = [];
@@ -288,6 +289,174 @@ describe("User management integration tests", () => {
         .send({ role: "GUEST" })).status).toBe(403);
     }
     expect((await prisma.user.findUnique({ where: { id: otherSuperadmin.id } }))?.role).toBe("SUPERADMIN");
+  });
+
+  it("allows admins to edit guest profile details and reset passwords", async () => {
+    const guest = await createTestUser();
+    const otherGuest = await createTestUser();
+    const tokenHash = `test-token-${randomUUID()}`;
+    const otherTokenHash = `test-token-${randomUUID()}`;
+    await prisma.refreshToken.createMany({
+      data: [
+        { tokenHash, userId: guest.id, expiresAt: new Date(Date.now() + 60_000) },
+        { tokenHash: otherTokenHash, userId: otherGuest.id, expiresAt: new Date(Date.now() + 60_000) },
+      ],
+    });
+    const email = `edited-${randomUUID()}@example.com`;
+    const details = {
+      firstName: " Updated ",
+      middleName: " Middle ",
+      lastName: " Guest ",
+      birthdate: "1995-04-10",
+      phoneNumber: "+63 917 123 4567",
+      email: ` ${email} `,
+      password: "replacement-password",
+    };
+
+    const response = await request(app)
+      .patch(`/api/users/${guest.id}`)
+      .set("Cookie", `accessToken=${accessToken}`)
+      .send(details);
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      firstName: "Updated",
+      middleName: "Middle",
+      lastName: "Guest",
+      email,
+      phoneCountryCode: "+63",
+      phoneNumber: "+639171234567",
+      age: calculateAge(parseDateOnly(details.birthdate)!),
+      role: "GUEST",
+    });
+    expect(response.body.birthdate).toContain(details.birthdate);
+    expect(response.body).not.toHaveProperty("password");
+    const saved = await prisma.user.findUniqueOrThrow({ where: { id: guest.id } });
+    expect(await bcrypt.compare(details.password, saved.password)).toBe(true);
+    expect(await prisma.refreshToken.findUnique({ where: { tokenHash } })).toBeNull();
+    expect(await prisma.refreshToken.findUnique({ where: { tokenHash: otherTokenHash } })).not.toBeNull();
+
+    const loaded = await request(app)
+      .get(`/api/users/${guest.id}/edit`)
+      .set("Cookie", `accessToken=${accessToken}`);
+    expect(loaded.status).toBe(200);
+    expect(loaded.body).toMatchObject({ firstName: "Updated", phoneNumber: "+639171234567" });
+    expect(loaded.body).not.toHaveProperty("password");
+  });
+
+  it("prevents admins from editing or loading admin and superadmin details", async () => {
+    for (const role of ["ADMIN", "SUPERADMIN"] as const) {
+      const target = await createTestUser(role);
+      const loaded = await request(app)
+        .get(`/api/users/${target.id}/edit`)
+        .set("Cookie", `accessToken=${accessToken}`);
+      const edited = await request(app)
+        .patch(`/api/users/${target.id}`)
+        .set("Cookie", `accessToken=${accessToken}`)
+        .send({ firstName: "Blocked", password: "replacement-password" });
+      expect(loaded.status).toBe(403);
+      expect(edited.status).toBe(403);
+      expect(await prisma.user.findUnique({ where: { id: target.id } })).toMatchObject({
+        firstName: target.firstName,
+        password: target.password,
+      });
+    }
+  });
+
+  it("allows superadmins to edit every role while protecting superadmin roles", async () => {
+    for (const role of ["GUEST", "ADMIN", "SUPERADMIN"] as const) {
+      const target = await createTestUser(role);
+      const response = await request(app)
+        .patch(`/api/users/${target.id}`)
+        .set("Cookie", `accessToken=${superadminToken}`)
+        .send({ firstName: "Edited" });
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ firstName: "Edited", role });
+      if (role === "SUPERADMIN") {
+        const denied = await request(app)
+          .patch(`/api/users/${target.id}`)
+          .set("Cookie", `accessToken=${superadminToken}`)
+          .send({ role: "GUEST" });
+        expect(denied.status).toBe(403);
+      }
+    }
+    const ownEdit = await request(app)
+      .patch(`/api/users/${testSuperadminId}`)
+      .set("Cookie", `accessToken=${superadminToken}`)
+      .send({ firstName: "Edited" });
+    expect(ownEdit.status).toBe(200);
+  });
+
+  it("rejects unauthorized role changes and allows superadmin promotion", async () => {
+    const guest = await createTestUser();
+    const denied = await request(app)
+      .patch(`/api/users/${guest.id}`)
+      .set("Cookie", `accessToken=${accessToken}`)
+      .send({ firstName: "Blocked", role: "ADMIN" });
+    expect(denied.status).toBe(403);
+    expect(await prisma.user.findUnique({ where: { id: guest.id } })).toMatchObject({
+      firstName: guest.firstName,
+      role: "GUEST",
+    });
+    const promoted = await request(app)
+      .patch(`/api/users/${guest.id}`)
+      .set("Cookie", `accessToken=${superadminToken}`)
+      .send({ role: "ADMIN" });
+    expect(promoted.status).toBe(200);
+    expect(promoted.body.role).toBe("ADMIN");
+  });
+
+  it("preserves passwords and sessions when editing other details", async () => {
+    const guest = await createTestUser();
+    const tokenHash = `test-token-${randomUUID()}`;
+    await prisma.refreshToken.create({
+      data: { tokenHash, userId: guest.id, expiresAt: new Date(Date.now() + 60_000) },
+    });
+    const response = await request(app)
+      .patch(`/api/users/${guest.id}`)
+      .set("Cookie", `accessToken=${accessToken}`)
+      .send({ firstName: "Updated" });
+    expect(response.status).toBe(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: guest.id } })).password).toBe(guest.password);
+    expect(await prisma.refreshToken.findUnique({ where: { tokenHash } })).not.toBeNull();
+  });
+
+  it("rejects guest and unauthenticated user edits", async () => {
+    const guest = await createTestUser();
+    const secret = process.env.JWT_ACCESS_TOKEN_SECRET;
+    if (!secret) throw new Error("JWT_ACCESS_TOKEN_SECRET is not configured.");
+    const token = jwt.sign({ userId: guest.id }, secret, { expiresIn: "5m" });
+    expect((await request(app).patch(`/api/users/${guest.id}`).send({ firstName: "Blocked" })).status).toBe(401);
+    expect((await request(app).patch(`/api/users/${guest.id}`).set("Cookie", `accessToken=${token}`).send({ firstName: "Blocked" })).status).toBe(403);
+  });
+
+  it("rejects invalid details and duplicate emails without changing the user or sessions", async () => {
+    const guest = await createTestUser();
+    const other = await createTestUser();
+    const tokenHash = `test-token-${randomUUID()}`;
+    await prisma.refreshToken.create({
+      data: { tokenHash, userId: guest.id, expiresAt: new Date(Date.now() + 60_000) },
+    });
+    for (const invalid of [
+      { birthdate: "2020-01-01" },
+      { phoneNumber: "123" },
+      { password: "short" },
+    ]) {
+      const response = await request(app)
+        .patch(`/api/users/${guest.id}`)
+        .set("Cookie", `accessToken=${accessToken}`)
+        .send(invalid);
+      expect(response.status).toBe(400);
+    }
+    const duplicate = await request(app)
+      .patch(`/api/users/${guest.id}`)
+      .set("Cookie", `accessToken=${accessToken}`)
+      .send({ email: other.email, password: "replacement-password" });
+    expect(duplicate.status).toBe(409);
+    expect(await prisma.user.findUnique({ where: { id: guest.id } })).toMatchObject({
+      email: guest.email,
+      password: guest.password,
+    });
+    expect(await prisma.refreshToken.findUnique({ where: { tokenHash } })).not.toBeNull();
   });
 
   it("grants superadmins access to admin endpoints without guest access", async () => {

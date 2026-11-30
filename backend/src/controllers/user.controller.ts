@@ -5,11 +5,29 @@ import { prisma } from "../lib/prisma.js";
 import { getStringParam } from "../utils/getParam.js";
 import { AppError } from "../utils/AppError.js";
 import { hashPassword } from "../utils/password.js";
+import { calculateAge } from "../utils/age.js";
+import type { z } from "zod";
+import type { updateUserSchema } from "../schemas/user.schema.js";
 import {
   getProfilePictureUrl,
   removeProfilePicture,
   readProfilePicture,
 } from "../services/profilePicture.js";
+
+const managedUserSelect = {
+  id: true,
+  firstName: true,
+  middleName: true,
+  lastName: true,
+  birthdate: true,
+  age: true,
+  phoneCountryCode: true,
+  phoneNumber: true,
+  email: true,
+  role: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.UserSelect;
 
 export const getUsers = asyncHandler(async (req: Request, res: Response) => {
   const users = await prisma.user.findMany({
@@ -170,6 +188,81 @@ export const getUserById = asyncHandler(async (req: Request, res: Response) => {
   }
 
   res.json(user);
+});
+
+export const getUserForEdit = asyncHandler(async (req: Request, res: Response) => {
+  const id = getStringParam(req.params.id, "user ID");
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: managedUserSelect,
+  });
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+  if (req.user?.role !== "SUPERADMIN" && user.role !== "GUEST") {
+    throw new AppError("You cannot edit this user", 403);
+  }
+  res.json(user);
+});
+
+export const updateUser = asyncHandler(async (req: Request, res: Response) => {
+  const id = getStringParam(req.params.id, "user ID");
+  const { firstName, middleName, lastName, birthdate, phoneNumber, email, role, password } =
+    req.body as z.output<typeof updateUserSchema>;
+  const hashedPassword = password ? await hashPassword(password) : undefined;
+
+  try {
+    const updatedUser = await prisma.$transaction(async (tx) => {
+      const users = await tx.$queryRaw<{ role: string }[]>`
+        SELECT "role" FROM "User" WHERE "id" = ${id} FOR UPDATE
+      `;
+      const user = users[0];
+      if (!user) {
+        throw new AppError("User not found", 404);
+      }
+      if (req.user?.role !== "SUPERADMIN" && user.role !== "GUEST") {
+        throw new AppError("You cannot edit this user", 403);
+      }
+      if (role !== undefined) {
+        if (req.user?.role !== "SUPERADMIN") {
+          throw new AppError("Only superadmins can change user roles", 403);
+        }
+        if (req.user.userId === id || user.role === "SUPERADMIN") {
+          throw new AppError("Cannot change a superadmin's role", 403);
+        }
+      }
+
+      const result = await tx.user.update({
+        where: { id },
+        data: {
+          ...(firstName !== undefined ? { firstName } : {}),
+          ...(middleName !== undefined ? { middleName } : {}),
+          ...(lastName !== undefined ? { lastName } : {}),
+          ...(birthdate !== undefined ? { birthdate, age: calculateAge(birthdate) } : {}),
+          ...(phoneNumber !== undefined
+            ? { phoneCountryCode: phoneNumber.countryCode, phoneNumber: phoneNumber.e164 }
+            : {}),
+          ...(email !== undefined ? { email } : {}),
+          ...(role !== undefined ? { role } : {}),
+          ...(hashedPassword !== undefined ? { password: hashedPassword } : {}),
+        },
+        select: managedUserSelect,
+      });
+      if (hashedPassword !== undefined) {
+        await tx.refreshToken.deleteMany({ where: { userId: id } });
+      }
+      return result;
+    });
+    res.json(updatedUser);
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new AppError("Email unavailable", 409);
+    }
+    throw error;
+  }
 });
 
 export const updateUserRole = asyncHandler(
