@@ -11,6 +11,7 @@ import {
 } from "../../services/notification.service";
 import type { Notification } from "../../types/notification";
 import { formatRelativeTime } from "../../utils/format";
+import { isAdminRole } from "../../utils/roles";
 
 const PAGE_SIZE = 10;
 
@@ -170,7 +171,7 @@ export default function Notifications() {
       return undefined;
     }
 
-    return user?.role === "ADMIN"
+    return isAdminRole(user?.role)
       ? `/admin/reservations/${notification.referenceId}`
       : `/reservations/${notification.referenceId}`;
   };

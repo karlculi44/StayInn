@@ -34,6 +34,7 @@ model User {
 enum Role {
   GUEST
   ADMIN
+  SUPERADMIN
 }
 
 model RoomType {

@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { isAdminRole } from "../utils/roles";
 
 export function GuestGuard() {
   const { user, isLoading } = useAuth();
@@ -12,7 +13,7 @@ export function GuestGuard() {
     return <Navigate to="/login" replace />;
   }
 
-  if (user.role === "ADMIN") {
+  if (isAdminRole(user.role)) {
     return <Navigate to="/admin" replace />;
   }
 
@@ -30,7 +31,7 @@ export function AdminGuard() {
     return <Navigate to="/login" replace />;
   }
 
-  if (user.role !== "ADMIN") {
+  if (!isAdminRole(user.role)) {
     return <Navigate to="/dashboard" replace />;
   }
 

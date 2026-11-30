@@ -22,6 +22,7 @@ import {
 } from "../../components/ui/adminButtonStyles";
 import { useAuth } from "../../context/useAuth";
 import { notify } from "../../utils/toast";
+import { isAdminRole } from "../../utils/roles";
 import ProfileAvatar from "../../components/ui/ProfileAvatar";
 import PasswordInput from "../../components/PasswordInput";
 import { validateProfileImageMaxSizeMb } from "../../config/env";
@@ -459,7 +460,7 @@ export default function Profile({
               <div>
                 <p className="text-sm text-muted">Role</p>
                 <p className="mt-1 font-semibold text-ink">
-                  {user.role === "ADMIN" ? "Admin" : "Guest"}
+                  {user.role === "SUPERADMIN" ? "Superadmin" : isAdminRole(user.role) ? "Admin" : "Guest"}
                 </p>
               </div>
               <div>
@@ -530,7 +531,7 @@ export default function Profile({
               <div>
                 <dt className="text-sm text-muted">Role</dt>
                 <dd className="mt-1 font-semibold text-ink">
-                  {user.role === "ADMIN" ? "Admin" : "Guest"}
+                  {user.role === "SUPERADMIN" ? "Superadmin" : isAdminRole(user.role) ? "Admin" : "Guest"}
                 </dd>
               </div>
               <div>

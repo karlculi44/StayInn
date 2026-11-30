@@ -39,6 +39,6 @@ export type ReservationHistory = {
     id: string;
     firstName: string;
     lastName: string;
-    role: "GUEST" | "ADMIN";
+    role: "GUEST" | "ADMIN" | "SUPERADMIN";
   } | null;
 };

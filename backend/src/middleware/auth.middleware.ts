@@ -52,7 +52,10 @@ export const authorize = (...allowedRoles: Role[]) => {
       throw new AppError("Authentication required", 401);
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    if (
+      !allowedRoles.includes(req.user.role) &&
+      !(req.user.role === "SUPERADMIN" && allowedRoles.includes("ADMIN"))
+    ) {
       throw new AppError("Access denied", 403);
     }
 

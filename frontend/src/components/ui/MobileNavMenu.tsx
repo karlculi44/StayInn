@@ -10,6 +10,7 @@ import { AdminNavIcon } from "../AdminSidebar";
 import { GuestNavIcon } from "../GuestDashboardSidebar";
 import ThemeToggle from "./ThemeToggle";
 import { useLogout } from "./useLogout";
+import { isAdminRole } from "../../utils/roles";
 
 type NavItem = {
   label: string;
@@ -32,7 +33,7 @@ function getGroups(role?: string): NavGroup[] {
     ...item,
     icon: <PrimaryNavIcon name={item.icon} />,
   }));
-  if (role === "ADMIN") {
+  if (isAdminRole(role)) {
     const publicLinks = main.map((item) =>
       item.to === "/rooms" ? { ...item, label: "Browse rooms" } : item,
     );

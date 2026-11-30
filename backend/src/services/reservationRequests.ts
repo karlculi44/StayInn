@@ -195,7 +195,7 @@ export const createReservationRequest = async (input: CreateRequestInput) => {
 
       const admins = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id" FROM "User"
-        WHERE "role" = 'ADMIN'
+        WHERE "role" IN ('ADMIN', 'SUPERADMIN')
         ORDER BY "id"
         FOR SHARE
       `;

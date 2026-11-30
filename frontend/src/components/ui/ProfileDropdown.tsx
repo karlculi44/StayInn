@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 import ProfileAvatar from "./ProfileAvatar";
 import { useLogout } from "./useLogout";
+import { isAdminRole } from "../../utils/roles";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +22,7 @@ export default function ProfileDropdown() {
   }
 
   const profilePath =
-    user.role === "ADMIN" ? "/admin/profile" : "/dashboard/profile";
+    isAdminRole(user.role) ? "/admin/profile" : "/dashboard/profile";
 
   return (
     <DropdownMenu

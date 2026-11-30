@@ -14,7 +14,7 @@ export function useUnreadNotificationCount() {
   const requestSequenceRef = useRef(0);
 
   const refreshUnreadCount = useCallback(async () => {
-    if (!userId || (role !== "GUEST" && role !== "ADMIN")) {
+    if (!userId || !role) {
       return;
     }
 
@@ -31,7 +31,7 @@ export function useUnreadNotificationCount() {
   }, [role, userId]);
 
   useEffect(() => {
-    if (!userId || (role !== "GUEST" && role !== "ADMIN")) {
+    if (!userId || !role) {
       return;
     }
 
@@ -71,7 +71,7 @@ export function useUnreadNotificationCount() {
 
   return {
     unreadCount:
-      userId && (role === "GUEST" || role === "ADMIN") && countUserId === userId
+      userId && role && countUserId === userId
         ? unreadCount
         : 0,
     refreshUnreadCount,

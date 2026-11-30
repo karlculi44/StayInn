@@ -9,10 +9,11 @@ import NotificationLink from "./ui/NotificationLink";
 import { primaryNavigationItems } from "./primaryNavigation";
 import PrimaryNavIcon from "./PrimaryNavIcon";
 import { useUnreadNotificationCount } from "../hooks/useUnreadNotificationCount";
+import { isAdminRole } from "../utils/roles";
 
 export default function Navbar() {
   const { user, isLoading } = useAuth();
-  const dashboardPath = user?.role === "ADMIN" ? "/admin" : "/dashboard";
+  const dashboardPath = isAdminRole(user?.role) ? "/admin" : "/dashboard";
   const links = [
     ...primaryNavigationItems,
     ...(user
@@ -49,7 +50,7 @@ export default function Navbar() {
           ))}
         </nav>
         <div className="flex min-h-9 items-center justify-self-end gap-3 sm:min-w-52">
-          {user?.role === "ADMIN" && (
+          {isAdminRole(user?.role) && (
             <div className="hidden lg:block">
               <LiveClock />
             </div>

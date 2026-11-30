@@ -9,6 +9,7 @@ import { getRoomTypeImage } from "../../utils/room-image";
 import axios from "axios";
 import { useAuth } from "../../context/useAuth";
 import { Loading } from "../../components/ui/States";
+import { isAdminRole } from "../../utils/roles";
 
 const GuestRoomAvailabilityCalendar = lazy(
   () => import("../../components/ui/GuestRoomAvailabilityCalendar"),
@@ -167,7 +168,7 @@ export default function RoomDetails() {
 
   const nights = getNights();
   const total = nights * Number(room.roomType.pricePerNight);
-  const showBookingSummary = user?.role !== "ADMIN" && datesAreValid;
+  const showBookingSummary = !isAdminRole(user?.role) && datesAreValid;
 
   const bookingSummary = (
     <div className="rounded-2xl bg-white p-5">
@@ -279,7 +280,7 @@ export default function RoomDetails() {
           </p>
 
           <div id="room-booking-form" className="mt-6 scroll-mt-6">
-            {user?.role === "ADMIN" ? (
+            {isAdminRole(user?.role) ? (
               <div className="rounded-2xl bg-cream p-5">
                 <Link
                   to="/admin/reservations"
@@ -377,7 +378,7 @@ export default function RoomDetails() {
           </div>
         </div>
       </div>
-      {user?.role !== "ADMIN" && (
+      {!isAdminRole(user?.role) && (
         <div className="mt-8">
           <Suspense
             fallback={<Loading label="Loading availability calendar..." />}

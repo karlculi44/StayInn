@@ -69,6 +69,10 @@ export const getGuestUsers = asyncHandler(
 export const createUser = asyncHandler(async (req: Request, res: Response) => {
   const { firstName, lastName, email, password, role } = req.body;
 
+  if (role === "ADMIN" && req.user?.role !== "SUPERADMIN") {
+    throw new AppError("Only superadmins can create admins", 403);
+  }
+
   const existingUser = await prisma.user.findUnique({
     where: { email },
     select: { id: true },
@@ -176,6 +180,10 @@ export const updateUserRole = asyncHandler(
       throw new AppError("You cannot change your own role", 403);
     }
 
+    if (req.user?.role !== "SUPERADMIN") {
+      throw new AppError("Only superadmins can change user roles", 403);
+    }
+
     const { role } = req.body;
 
     const user = await prisma.user.findUnique({
@@ -186,6 +194,10 @@ export const updateUserRole = asyncHandler(
 
     if (!user) {
       throw new AppError("User not found", 404);
+    }
+
+    if (user.role === "SUPERADMIN") {
+      throw new AppError("Cannot change a superadmin's role", 403);
     }
 
     const updatedUser = await prisma.user.update({
@@ -219,15 +231,23 @@ export const deleteUser = asyncHandler(async (req: Request, res: Response) => {
 
   const { profilePicture } = await prisma.$transaction(async (tx) => {
     // This lock serializes deletion with reservation inserts referencing this user.
-    const lockedUsers = await tx.$queryRaw<{ id: string }[]>`
-      SELECT "id"
+    const lockedUsers = await tx.$queryRaw<{ id: string; role: string }[]>`
+      SELECT "id", "role"
       FROM "User"
       WHERE "id" = ${id}
       FOR UPDATE
     `;
 
-    if (lockedUsers.length === 0) {
+    const lockedUser = lockedUsers[0];
+    if (!lockedUser) {
       throw new AppError("User not found", 404);
+    }
+
+    if (
+      lockedUser.role === "SUPERADMIN" ||
+      (lockedUser.role === "ADMIN" && req.user?.role !== "SUPERADMIN")
+    ) {
+      throw new AppError("You cannot delete this user", 403);
     }
 
     const activeReservation = await tx.reservation.findFirst({

@@ -300,7 +300,7 @@ export default function ReservationHistoryTimeline({
                         </span>
                         {entry.actor && (
                           <span className="ml-1">
-                            ({entry.actor.role === "ADMIN" ? "Admin" : "Guest"})
+                            ({entry.actor.role === "SUPERADMIN" ? "Superadmin" : entry.actor.role === "ADMIN" ? "Admin" : "Guest"})
                           </span>
                         )}
                       </p>

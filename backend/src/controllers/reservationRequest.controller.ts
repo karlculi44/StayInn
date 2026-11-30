@@ -61,7 +61,7 @@ export const submitReservationRequest = asyncHandler(
 
 export const reviewReservationRequestController = asyncHandler(
   async (req: Request, res: Response) => {
-    if (!req.user || req.user.role !== "ADMIN") {
+    if (!req.user || req.user.role === "GUEST") {
       throw new AppError("Administrator access required", 403);
     }
     const requestId = getStringParam(req.params.requestId, "request ID");

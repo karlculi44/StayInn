@@ -10,6 +10,7 @@ import PasswordInput from "../../components/PasswordInput";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/States";
 import { notify } from "../../utils/toast";
+import { isAdminRole } from "../../utils/roles";
 import {
   login as loginUser,
   register as registerUser,
@@ -108,7 +109,7 @@ export default function Auth({ register = false }: { register?: boolean }) {
           ? `Welcome to StayInn, ${currentUser.firstName}.`
           : `Welcome back, ${currentUser.firstName}.`,
       );
-      navigate(currentUser.role === "ADMIN" ? "/admin" : "/dashboard");
+      navigate(isAdminRole(currentUser.role) ? "/admin" : "/dashboard");
     } catch (submitError) {
       if (accountCreated) {
         notify.warning(

@@ -9,7 +9,9 @@ import { generateReservationReferenceId } from "../utils/reservationReference.js
 let testRoomTypeId = "";
 let testRoomId = "";
 let adminId = "";
+let superadminId = "";
 let accessToken = "";
+let superadminToken = "";
 const createdUserIds: string[] = [];
 const createdAdminIds: string[] = [];
 
@@ -194,6 +196,21 @@ describe("Reservation booking integration tests", () => {
     });
     createdAdminIds.push(secondAdmin.id);
 
+    const superadmin = await prisma.user.create({
+      data: {
+        firstName: "Reservation",
+        lastName: "Superadmin",
+        email: `reservation-superadmin-${randomUUID()}@example.com`,
+        password: "test-password-hash",
+        role: "SUPERADMIN",
+      },
+    });
+    superadminId = superadmin.id;
+    createdAdminIds.push(superadmin.id);
+    superadminToken = jwt.sign({ userId: superadmin.id }, secret, {
+      expiresIn: "5m",
+    });
+
     accessToken = jwt.sign(
       {
         userId: admin.id,
@@ -352,7 +369,7 @@ describe("Reservation booking integration tests", () => {
       ),
     );
     expect(
-      notification?.recipients.every(({ user }) => user.role === "ADMIN"),
+      notification?.recipients.every(({ user }) => user.role === "ADMIN" || user.role === "SUPERADMIN"),
     ).toBe(true);
 
     const guestNotifications = await prisma.notificationRecipient.findMany({
@@ -883,6 +900,15 @@ describe("Reservation booking integration tests", () => {
       },
     });
     expect(adminNotifications).toHaveLength(1);
+    expect(await prisma.notificationRecipient.findFirst({
+      where: {
+        userId: superadminId,
+        notification: {
+          type: "RESERVATION_REQUEST_SUBMITTED",
+          referenceId: reservation.id,
+        },
+      },
+    })).not.toBeNull();
     expect(
       await prisma.reservationHistory.count({
         where: {
@@ -894,7 +920,7 @@ describe("Reservation booking integration tests", () => {
 
     const reviewed = await request(app)
       .patch(`/api/reservations/requests/${submitted.body.id}/review`)
-      .set("Cookie", `accessToken=${accessToken}`)
+      .set("Cookie", `accessToken=${superadminToken}`)
       .send({
         decision: "APPROVED",
         reviewReason: "The updated dates are available.",
@@ -905,7 +931,7 @@ describe("Reservation booking integration tests", () => {
       id: submitted.body.id,
       status: "APPROVED",
       reviewReason: "The updated dates are available.",
-      reviewedBy: adminId,
+      reviewedBy: superadminId,
     });
 
     const updatedReservation = await prisma.reservation.findUniqueOrThrow({

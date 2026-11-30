@@ -24,9 +24,11 @@ const pngImage = Buffer.from(
 let testRoomTypeId = "";
 let testRoomId = "";
 let testAdminId = "";
+let testSuperadminId = "";
 let accessToken = "";
+let superadminToken = "";
 
-const createTestUser = async (role: "GUEST" | "ADMIN" = "GUEST") => {
+const createTestUser = async (role: "GUEST" | "ADMIN" | "SUPERADMIN" = "GUEST") => {
   const user = await prisma.user.create({
     data: {
       firstName: "Test",
@@ -87,11 +89,27 @@ describe("User management integration tests", () => {
     });
     testAdminId = admin.id;
 
+    const superadmin = await prisma.user.create({
+      data: {
+        firstName: "Integration",
+        lastName: "Superadmin",
+        email: `integration-superadmin-${randomUUID()}@example.com`,
+        password: "test-password-hash",
+        role: "SUPERADMIN",
+      },
+    });
+    testSuperadminId = superadmin.id;
+
     accessToken = jwt.sign(
       {
         userId: admin.id,
         role: "ADMIN",
       },
+      secret,
+      { expiresIn: "5m" },
+    );
+    superadminToken = jwt.sign(
+      { userId: superadmin.id },
       secret,
       { expiresIn: "5m" },
     );
@@ -173,15 +191,26 @@ describe("User management integration tests", () => {
       });
     }
 
+    if (testSuperadminId) {
+      await prisma.user.delete({ where: { id: testSuperadminId } });
+    }
+
     await prisma.$disconnect();
   });
 
-  it("allows an admin to update another user's role", async () => {
+  it("allows only a superadmin to promote or demote users", async () => {
     const user = await createTestUser();
+
+    const denied = await request(app)
+      .patch(`/api/users/${user.id}/role`)
+      .set("Cookie", `accessToken=${accessToken}`)
+      .send({ role: "ADMIN" });
+    expect(denied.status).toBe(403);
+    expect((await prisma.user.findUnique({ where: { id: user.id } }))?.role).toBe("GUEST");
 
     const response = await request(app)
       .patch(`/api/users/${user.id}/role`)
-      .set("Cookie", `accessToken=${accessToken}`)
+      .set("Cookie", `accessToken=${superadminToken}`)
       .send({ role: "ADMIN" });
 
     expect(response.status).toBe(200);
@@ -192,6 +221,83 @@ describe("User management integration tests", () => {
     });
 
     expect(updatedUser?.role).toBe("ADMIN");
+
+    const demotion = await request(app)
+      .patch(`/api/users/${user.id}/role`)
+      .set("Cookie", `accessToken=${superadminToken}`)
+      .send({ role: "GUEST" });
+    expect(demotion.status).toBe(200);
+    expect(demotion.body.role).toBe("GUEST");
+  });
+
+  it("prevents admins from creating admins, but allows superadmins", async () => {
+    const data = {
+      firstName: "Created",
+      lastName: "Admin",
+      email: `created-admin-${randomUUID()}@example.com`,
+      password: "secure-password",
+      role: "ADMIN",
+    };
+    const denied = await request(app)
+      .post("/api/users")
+      .set("Cookie", `accessToken=${accessToken}`)
+      .send(data);
+    expect(denied.status).toBe(403);
+    expect(await prisma.user.findUnique({ where: { email: data.email } })).toBeNull();
+
+    const created = await request(app)
+      .post("/api/users")
+      .set("Cookie", `accessToken=${superadminToken}`)
+      .send(data);
+    expect(created.status).toBe(201);
+    expect(created.body.role).toBe("ADMIN");
+    createdUserIds.push(created.body.id);
+  });
+
+  it("prevents admins from deleting admins while allowing superadmins", async () => {
+    const admin = await createTestUser("ADMIN");
+    const demotion = await request(app)
+      .patch(`/api/users/${admin.id}/role`)
+      .set("Cookie", `accessToken=${accessToken}`)
+      .send({ role: "GUEST" });
+    expect(demotion.status).toBe(403);
+    expect((await prisma.user.findUnique({ where: { id: admin.id } }))?.role).toBe("ADMIN");
+
+    const denied = await request(app)
+      .delete(`/api/users/${admin.id}`)
+      .set("Cookie", `accessToken=${accessToken}`);
+    expect(denied.status).toBe(403);
+    expect(await prisma.user.findUnique({ where: { id: admin.id } })).not.toBeNull();
+
+    const deleted = await request(app)
+      .delete(`/api/users/${admin.id}`)
+      .set("Cookie", `accessToken=${superadminToken}`);
+    expect(deleted.status).toBe(204);
+    expect(await prisma.user.findUnique({ where: { id: admin.id } })).toBeNull();
+  });
+
+  it("protects superadmin accounts from deletion and role changes", async () => {
+    const otherSuperadmin = await createTestUser("SUPERADMIN");
+    for (const token of [accessToken, superadminToken]) {
+      expect((await request(app)
+        .delete(`/api/users/${otherSuperadmin.id}`)
+        .set("Cookie", `accessToken=${token}`)).status).toBe(403);
+      expect((await request(app)
+        .patch(`/api/users/${otherSuperadmin.id}/role`)
+        .set("Cookie", `accessToken=${token}`)
+        .send({ role: "GUEST" })).status).toBe(403);
+    }
+    expect((await prisma.user.findUnique({ where: { id: otherSuperadmin.id } }))?.role).toBe("SUPERADMIN");
+  });
+
+  it("grants superadmins access to admin endpoints without guest access", async () => {
+    expect((await request(app)
+      .get("/api/users")
+      .set("Cookie", `accessToken=${superadminToken}`)).status).toBe(200);
+    expect((await request(app)
+      .post("/api/reservations")
+      .set("Cookie", `accessToken=${superadminToken}`)
+      .send({})).status).toBe(403);
   });
 
   it("rejects user deletion by unauthenticated and non-admin callers", async () => {

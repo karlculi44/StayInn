@@ -29,13 +29,14 @@ import {
 } from "../../components/ui/select";
 
 type User = AdminUser;
+type ManageableRole = Exclude<AdminUser["role"], "SUPERADMIN">;
 
 export default function Users() {
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
-  const [selectedRole, setSelectedRole] = useState<AdminUser["role"]>("GUEST");
+  const [selectedRole, setSelectedRole] = useState<ManageableRole>("GUEST");
   const [isSaving, setIsSaving] = useState(false);
   const [actionError, setActionError] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -44,7 +45,7 @@ export default function Users() {
   const [createLastName, setCreateLastName] = useState("");
   const [createEmail, setCreateEmail] = useState("");
   const [createPassword, setCreatePassword] = useState("");
-  const [createRole, setCreateRole] = useState<AdminUser["role"]>("GUEST");
+  const [createRole, setCreateRole] = useState<ManageableRole>("GUEST");
   const [createError, setCreateError] = useState("");
   const { user: currentUser } = useAuth();
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
@@ -268,7 +269,7 @@ export default function Users() {
               <Select
                 value={selectedRole}
                 onValueChange={(value) =>
-                  setSelectedRole(value as AdminUser["role"])
+                  setSelectedRole(value as ManageableRole)
                 }
                 disabled={isSaving}
               >
@@ -327,12 +328,15 @@ export default function Users() {
               <button
                 type="button"
                 onClick={() => {
+                  if (user.role === "SUPERADMIN") return;
                   setEditingUserId(user.id);
                   setSelectedRole(user.role);
                   setActionError("");
                 }}
                 disabled={
                   currentUser?.id === user.id ||
+                  currentUser?.role !== "SUPERADMIN" ||
+                  user.role === "SUPERADMIN" ||
                   deletingUserId === user.id ||
                   isSaving
                 }
@@ -348,6 +352,8 @@ export default function Users() {
                 }}
                 disabled={
                   currentUser?.id === user.id ||
+                  user.role === "SUPERADMIN" ||
+                  (user.role === "ADMIN" && currentUser?.role !== "SUPERADMIN") ||
                   deletingUserId !== null ||
                   isSaving
                 }
@@ -363,6 +369,7 @@ export default function Users() {
     ],
     [
       currentUser?.id,
+      currentUser?.role,
       deletingUserId,
       editingUserId,
       handleUpdateRole,
@@ -444,6 +451,7 @@ export default function Users() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">All roles</SelectItem>
+              <SelectItem value="SUPERADMIN">Superadmin</SelectItem>
               <SelectItem value="ADMIN">Admin</SelectItem>
               <SelectItem value="GUEST">Guest</SelectItem>
             </SelectContent>
@@ -587,7 +595,7 @@ export default function Users() {
                   required
                   value={createRole}
                   onValueChange={(value) =>
-                    setCreateRole(value as AdminUser["role"])
+                    setCreateRole(value as ManageableRole)
                   }
                 >
                   <SelectTrigger id="create-user-role" className="mt-2">
@@ -595,7 +603,9 @@ export default function Users() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="GUEST">GUEST</SelectItem>
-                    <SelectItem value="ADMIN">ADMIN</SelectItem>
+                    {currentUser?.role === "SUPERADMIN" && (
+                      <SelectItem value="ADMIN">ADMIN</SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>

@@ -16,6 +16,7 @@ import {
 } from "../../services/notification.service";
 import type { Notification } from "../../types/notification";
 import { formatRelativeTime } from "../../utils/format";
+import { isAdminRole } from "../../utils/roles";
 
 type NotificationLinkProps = {
   unreadCount: number;
@@ -33,7 +34,7 @@ function getNotificationPath(
     return undefined;
   }
 
-  return role === "ADMIN"
+  return isAdminRole(role)
     ? `/admin/reservations/${notification.referenceId}`
     : `/reservations/${notification.referenceId}`;
 }
@@ -377,7 +378,7 @@ export default function NotificationLink({
             </div>
             <Link
               to={
-                user?.role === "ADMIN"
+                isAdminRole(user?.role)
                   ? "/admin/notifications"
                   : "/dashboard/notifications"
               }

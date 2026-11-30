@@ -11,7 +11,7 @@ export type User = {
   phoneNumber: string | null;
   email: string;
   profilePictureUrl: string | null;
-  role: "GUEST" | "ADMIN";
+  role: "GUEST" | "ADMIN" | "SUPERADMIN";
   createdAt: string;
 };
 

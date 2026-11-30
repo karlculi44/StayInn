@@ -174,7 +174,7 @@ export const getReservationHistory = asyncHandler(
           ? { visibility: "GUEST_VISIBLE" }
           : {}),
       },
-      ...(req.user.role === "ADMIN"
+      ...(req.user.role !== "GUEST"
         ? {
             include: {
               actor: {

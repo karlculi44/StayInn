@@ -6,7 +6,7 @@ export type AdminUser = {
   lastName: string;
   email: string;
   profilePictureUrl: string | null;
-  role: "ADMIN" | "GUEST";
+  role: "ADMIN" | "GUEST" | "SUPERADMIN";
   createdAt: string;
 };
 
@@ -15,7 +15,7 @@ export const createUser = async (data: {
   lastName: string;
   email: string;
   password: string;
-  role: AdminUser["role"];
+  role: Exclude<AdminUser["role"], "SUPERADMIN">;
 }): Promise<AdminUser> => {
   const response = await api.post<AdminUser>("/users", data);
   return response.data;
@@ -36,7 +36,7 @@ export const getUser = async (id: string) => {
   return response.data;
 };
 
-export const updateUserRole = async (id: string, role: AdminUser["role"]) => {
+export const updateUserRole = async (id: string, role: Exclude<AdminUser["role"], "SUPERADMIN">) => {
   const response = await api.patch(`/users/${id}/role`, { role });
   return response.data;
 };
