@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">StayInn logo</title>
+  <desc id="desc">A gold house and bed symbol above the StayInn wordmark in white and gold, with a transparent background.</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE5A6"/>
+      <stop offset="0.52" stop-color="#E9B95F"/>
+      <stop offset="1" stop-color="#C98C35"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E6E8EF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- House outline and chimney -->
+  <g fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M365 345 L600 160 L835 345" stroke-width="34"/>
+    <path d="M738 236 V190 H790 V280" stroke-width="28"/>
+    <path d="M405 328 V452 M795 328 V452" stroke-width="22"/>
+  </g>
+
+  <!-- Four-pane window -->
+  <g fill="url(#gold)">
+    <rect x="555" y="245" width="34" height="34" rx="6"/>
+    <rect x="611" y="245" width="34" height="34" rx="6"/>
+    <rect x="555" y="301" width="34" height="34" rx="6"/>
+    <rect x="611" y="301" width="34" height="34" rx="6"/>
+  </g>
+
+  <!-- Bed silhouette -->
+  <g fill="url(#gold)">
+    <path d="M452 395 V475 H478 V425 H700 Q733 425 733 458 V475 H758 V448 Q758 399 707 399 H478 V395 Q478 370 455 370 Q452 370 452 395Z"/>
+    <path d="M470 475 H760 V492 H470Z"/>
+  </g>
+
+  <!-- Sweeping base accent -->
+  <path d="M405 505 C500 560 630 540 755 500 C805 484 840 479 880 489 C805 450 733 466 660 492 C555 530 465 535 405 505Z" fill="url(#gold)"/>
+
+  <!-- Wordmark -->
+  <text x="600" y="675" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="126" font-weight="700" letter-spacing="-5">
+    <tspan fill="url(#white)">Stay</tspan><tspan fill="url(#gold)">Inn</tspan>
+  </text>
+
+  <!-- Tagline and rules -->
+  <g fill="none" stroke="#DDAA53" stroke-width="2">
+    <path d="M275 730 H355"/>
+    <path d="M845 730 H925"/>
+  </g>
+  <text x="600" y="738" text-anchor="middle" fill="#E4E5EA" font-family="Montserrat, Arial, sans-serif" font-size="23" font-weight="500" letter-spacing="8">HOTEL BOOKING &amp; RESERVATION</text>
+</svg>
