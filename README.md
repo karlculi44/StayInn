@@ -170,3 +170,11 @@ The backend production build generates the Prisma client and compiles runtime so
 ## Health checks
 
 `GET /api/health` is a lightweight liveness check and returns success when the process can respond. `GET /api/health/ready` checks PostgreSQL using the shared Prisma client and returns unavailable if the database cannot be reached. Both endpoints are unauthenticated, do not require an `Origin` header, and return only generic status information. Use liveness to assess process responsiveness and readiness to assess database-dependent service availability; configure a hosting health check only after selecting a provider and its requirements.
+
+## Render deployment
+
+The root `render.yaml` defines free Docker Web Services for the frontend and backend, plus a Render PostgreSQL database. The Blueprint wires the Render-assigned service URLs into `VITE_API_URL` and `FRONTEND_URL`; the frontend accepts the backend origin and appends `/api` when building its API base URL.
+
+To deploy, push the repository to GitHub, create a Blueprint from that repository in Render, and review the services before confirming. Render generates separate JWT secrets for the backend. The backend applies Prisma migrations before starting; migration failures prevent the API from starting.
+
+This free configuration is for a portfolio/demo, not durable production data: Render's free Postgres database expires after 30 days, and the free web services' local filesystems are ephemeral, so uploaded profile and room images can disappear on restart or deploy. Upgrade the database before its expiry if you need to keep its data. Persistent image storage requires a paid backend service with a disk or a separately configured object-storage service.

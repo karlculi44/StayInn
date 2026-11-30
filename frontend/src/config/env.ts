@@ -121,7 +121,14 @@ export function getApiBaseUrl(
   value: string | undefined,
   production: boolean,
 ): string {
-  return production ? validateApiUrl(value, true) : "/api";
+  if (!production) {
+    return "/api";
+  }
+
+  const apiUrl = new URL(validateApiUrl(value, true));
+  const path = apiUrl.pathname.replace(/\/+$/, "");
+  apiUrl.pathname = path.endsWith("/api") ? path : `${path}/api`;
+  return apiUrl.toString().replace(/\/$/, "");
 }
 
 export function validateProfileImageMaxSizeMb(

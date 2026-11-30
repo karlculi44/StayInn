@@ -21,14 +21,14 @@ ENV PORT=5000
 ENV HOST=0.0.0.0
 ENV NODE_ENV=production
 
-COPY --from=build /app/package*.json ./
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/prisma ./prisma
-COPY --from=build /app/prisma.config.ts ./prisma.config.ts
+COPY --chown=node:node --from=build /app/package*.json ./
+COPY --chown=node:node --from=build /app/node_modules ./node_modules
+COPY --chown=node:node --from=build /app/dist ./dist
+COPY --chown=node:node --from=build /app/prisma ./prisma
+COPY --chown=node:node --from=build /app/prisma.config.ts ./prisma.config.ts
 
 RUN mkdir -p /app/uploads/profile-images /app/uploads/room-types \
-    && chown -R node:node /app
+    && chown node:node /app/uploads /app/uploads/profile-images /app/uploads/room-types
 
 USER node
 EXPOSE 5000

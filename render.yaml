@@ -1,0 +1,56 @@
+# Free Postgres expires after 30 days. Free web-service filesystems are ephemeral.
+services:
+  - type: web
+    name: stayinn-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health/ready
+    dockerCommand: /bin/sh -c "npx prisma migrate deploy && exec node dist/server.js"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stayinn-db
+          property: connectionString
+      - key: JWT_ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_TOKEN_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        fromService:
+          type: web
+          name: stayinn-frontend
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PROFILE_IMAGE_UPLOAD_DIR
+        value: /app/uploads/profile-images
+      - key: PROFILE_IMAGE_MAX_SIZE_MB
+        value: "5"
+      - key: ROOM_TYPE_IMAGE_UPLOAD_DIR
+        value: /app/uploads/room-types
+
+  - type: web
+    name: stayinn-frontend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    healthCheckPath: /
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: stayinn-backend
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_PROFILE_IMAGE_MAX_SIZE_MB
+        value: "5"
+
+databases:
+  - name: stayinn-db
+    databaseName: stayinn
+    user: stayinn
+    plan: free
